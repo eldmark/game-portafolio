@@ -53,16 +53,29 @@ export const rooms: Record<RoomId, RoomDefinition> = {
     id: 'main',
     name: 'Developer Room',
     spawnPoint: [0, 0.45, 2.85],
-    background: '#161b22',
-    fog: { color: '#161b22', near: 9, far: 16 },
-    floorColor: '#91633f',
-    wallColor: '#5d4b3f',
+    background: '#1B2130',
+    fog: { color: '#1B2130', near: 10, far: 18 },
+    floorColor: '#9A7B5C',
+    wallColor: '#3A4560',
     bounds: mainBounds,
     colliders: [
-      { minX: -3.85, maxX: -2.8, minZ: -3.3, maxZ: -2.2 },
-      { minX: -4.1, maxX: -2.0, minZ: 1.67, maxZ: 3.23 },
-      { minX: 3.17, maxX: 4.1, minZ: 0.28, maxZ: 2.08 },
-      { minX: 3.49, maxX: 4.07, minZ: -1.54, maxZ: -0.88 },
+      // desk + chair
+      { minX: -4.4, maxX: -2.45, minZ: -3.6, maxZ: -2.15 },
+      // home server beside the desk
+      { minX: -2.45, maxX: -1.95, minZ: -3.6, maxZ: -2.85 },
+      // bed + nightstand
+      { minX: -4.4, maxX: -2.0, minZ: 1.67, maxZ: 3.5 },
+      // mailbox
+      { minX: 3.3, maxX: 4.4, minZ: 0.85, maxZ: 1.55 },
+      // bookshelf
+      { minX: 3.45, maxX: 4.4, minZ: -1.95, maxZ: -0.37 },
+      // telescope under the window
+      { minX: 3.35, maxX: 4.4, minZ: -3.6, maxZ: -2.6 },
+      // plants
+      { minX: 3.8, maxX: 4.4, minZ: -0.15, maxZ: 0.35 },
+      { minX: -4.4, maxX: -3.8, minZ: -0.55, maxZ: -0.05 },
+      // game corner console
+      { minX: 3.75, maxX: 4.4, minZ: 2.15, maxZ: 3.25 },
     ],
     objects: [
       {
@@ -73,7 +86,7 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         position: [-3.45, 0.85, -3.05],
         size: [1.5, 1.1, 0.35],
         interactionDistance: 1.6,
-        markerPosition: [-3.45, 0.56, -3.1],
+        markerPosition: [-3.3, 0.02, -1.9],
       },
       {
         id: 'projects',
@@ -96,7 +109,7 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         size: [0.66, 0.92, 0.58],
         interactionDistance: 1.25,
         // button on the floor
-        markerPosition: [3.47, 0.02, 1.15],
+        markerPosition: [3.05, 0.02, 1.2],
       },
       {
         id: 'about',
@@ -118,12 +131,12 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         position: [3.77, 0.66, -1.16],
         size: [0.55, 1.9, 1.35],
         interactionDistance: 1.5,
-        markerPosition: [3.45, 0.42, -1.14],
+        markerPosition: [3.15, 0.02, -1.14],
       },
       {
         id: 'posters',
-        label: 'Posters',
-        hint: 'View featured highlights',
+        label: 'Highlights wall',
+        hint: 'See this year’s highlights',
         overlay: 'posters',
         position: [1.95, 1.72, -3.51],
         size: [1.22, 1.34, 0.14],
@@ -139,7 +152,7 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         position: [-2.95, 0.45, 2.45],
         size: [1.8, 0.55, 1.35],
         interactionDistance: 1.5,
-        markerPosition: [-2.85, 0.5, 1.6],
+        markerPosition: [-2.85, 0.02, 1.4],
       },
       {
         id: 'switch',
@@ -149,7 +162,7 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         position: [3.95, 0.58, 2.7],
         size: [0.32, 0.18, 0.06],
         interactionDistance: 1.6,
-        markerPosition: [3.95, 0.02, 2.7],
+        markerPosition: [3.45, 0.02, 2.7],
       },
     ],
     doors: [
@@ -170,10 +183,10 @@ export const rooms: Record<RoomId, RoomDefinition> = {
     id: 'archive',
     name: 'Archive Room',
     spawnPoint: [-2.9, 0.45, 0.15],
-    background: '#1a2233',
-    fog: { color: '#1a2233', near: 7.5, far: 13 },
-    floorColor: '#4f6079',
-    wallColor: '#39465c',
+    background: '#1B2130',
+    fog: { color: '#1B2130', near: 8, far: 15 },
+    floorColor: '#7E6A55',
+    wallColor: '#34405A',
     bounds: defaultBounds,
     colliders: [
       { minX: 2.6, maxX: 3.35, minZ: 0.3, maxZ: 2.1 },
