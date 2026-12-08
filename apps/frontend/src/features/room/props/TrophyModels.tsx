@@ -25,6 +25,7 @@ function extruded(shape: TrophyShape) {
 function TrophyModel({ trophy, position, highlighted }: { trophy: Trophy; position: [number, number, number]; highlighted: boolean }) {
   const style = trophyStyle(trophy.category);
   const group = useRef<THREE.Group>(null);
+  const hovered = useRef(false);
   const geometry = useMemo(() => (outlines[style.shape] ? extruded(style.shape) : null), [style.shape]);
   const material = useMemo(
     () => new THREE.MeshStandardMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.1, metalness: 0.65, roughness: 0.28 }),
@@ -33,7 +34,7 @@ function TrophyModel({ trophy, position, highlighted }: { trophy: Trophy; positi
 
   useFrame((state, delta) => {
     if (!group.current) return;
-    const goal = highlighted ? 1.22 : 1;
+    const goal = highlighted ? 1.22 : hovered.current ? 1.1 : 1;
     const next = THREE.MathUtils.damp(group.current.scale.x, goal, 8, delta);
     group.current.scale.setScalar(next);
     group.current.rotation.y = highlighted ? Math.sin(state.clock.elapsedTime * 1.6) * 0.35 : THREE.MathUtils.damp(group.current.rotation.y, 0, 6, delta);
@@ -50,9 +51,13 @@ function TrophyModel({ trophy, position, highlighted }: { trophy: Trophy; positi
   return (
     <group
       onClick={select}
-      onPointerOut={() => (document.body.style.cursor = '')}
+      onPointerOut={() => {
+        hovered.current = false;
+        document.body.style.cursor = '';
+      }}
       onPointerOver={(event) => {
         event.stopPropagation();
+        hovered.current = true;
         document.body.style.cursor = 'pointer';
       }}
       position={position}
@@ -103,6 +108,63 @@ function TrophyModel({ trophy, position, highlighted }: { trophy: Trophy; positi
   );
 }
 
+/** A brass plate on the shelf's front edge with the trophy's title engraved. */
+function Plaque({ title, position }: { title: string; position: [number, number, number] }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 96;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const draw = () => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const brass = ctx.createLinearGradient(0, 0, 0, 96);
+      brass.addColorStop(0, '#E9C77E');
+      brass.addColorStop(0.5, '#C99A4B');
+      brass.addColorStop(1, '#A87A33');
+      ctx.fillStyle = brass;
+      ctx.fillRect(0, 0, 512, 96);
+      ctx.strokeStyle = 'rgba(90, 56, 18, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(5, 5, 502, 86);
+      ctx.fillStyle = '#3B2410';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = title.split(' — ')[0]!;
+      let size = 30;
+      let lines: string[] = [];
+      do {
+        ctx.font = `600 ${size}px "Instrument Sans Variable", system-ui, sans-serif`;
+        lines = [];
+        let line = '';
+        for (const word of label.split(' ')) {
+          const next = line ? `${line} ${word}` : word;
+          if (ctx.measureText(next).width > 470 && line) {
+            lines.push(line);
+            line = word;
+          } else line = next;
+        }
+        lines.push(line);
+        size -= 1;
+      } while ((lines.length > 2 || lines.some((line) => ctx.measureText(line).width > 470)) && size > 16);
+      const lineHeight = size + 5;
+      lines.forEach((line, index) => ctx.fillText(line, 256, 48 + (index - (lines.length - 1) / 2) * lineHeight));
+      texture.needsUpdate = true;
+    };
+    draw();
+    void document.fonts?.ready.then(draw);
+    return texture;
+  }, [title]);
+  return (
+    <mesh position={position} rotation={[0, -Math.PI / 2, 0]}>
+      <planeGeometry args={[0.46, 0.086]} />
+      <meshStandardMaterial map={texture} metalness={0.35} roughness={0.45} />
+    </mesh>
+  );
+}
+
 const ROWS = [1.74, 1.18, 0.62];
 const SLOTS = [-0.55, 0, 0.55];
 
@@ -112,14 +174,16 @@ export function ShelfTrophies() {
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   return (
     <>
-      {trophies.slice(0, ROWS.length * SLOTS.length).map((trophy, index) => (
-        <TrophyModel
-          highlighted={trophy.id === focusedItem}
-          key={trophy.id}
-          position={[-0.04, ROWS[Math.floor(index / SLOTS.length)]! + 0.02, SLOTS[index % SLOTS.length]!]}
-          trophy={trophy}
-        />
-      ))}
+      {trophies.slice(0, ROWS.length * SLOTS.length).map((trophy, index) => {
+        const row = ROWS[Math.floor(index / SLOTS.length)]!;
+        const slot = SLOTS[index % SLOTS.length]!;
+        return (
+          <group key={trophy.id}>
+            <TrophyModel highlighted={trophy.id === focusedItem} position={[-0.04, row + 0.02, slot]} trophy={trophy} />
+            <Plaque position={[-0.216, row - 0.028, slot]} title={trophy.title} />
+          </group>
+        );
+      })}
     </>
   );
 }

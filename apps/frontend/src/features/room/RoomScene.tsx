@@ -165,13 +165,18 @@ function DoorInteractable({ door, active }: { door: DoorObject; active: boolean 
   );
 }
 
-/** Share of the screen the docked panel takes during a close-up (see .overlay-panel-docked). */
-function dockedShare(width: number, height: number) {
-  // top: the recruiter bar stays visible above the furniture
-  const top = 76 / height;
-  return width >= height
-    ? { side: Math.min(460, width * 0.42) / width, bottom: 0, top }
-    : { side: 0, bottom: 0.44, top };
+/**
+ * Share of the screen that HUD covers during a close-up, so the furniture is framed in what
+ * is left: the recruiter bar on top, the close-up bar below and, once a trophy is picked, its
+ * story card (right side on wide screens, a bottom sheet on tall ones).
+ */
+function coveredShare(width: number, height: number, storyOpen: boolean) {
+  const wide = width >= height;
+  return {
+    top: 76 / height,
+    bottom: storyOpen && !wide ? 0.56 : 118 / height,
+    side: storyOpen && wide ? Math.min(420, width * 0.4) / width : 0,
+  };
 }
 
 function CameraRig() {
@@ -181,12 +186,12 @@ function CameraRig() {
   const currentLook = useMemo(() => new THREE.Vector3(0, 1, -1), []);
 
   useFrame(() => {
-    const { playerPosition, currentRoomId, activeOverlay } = usePortfolioStore.getState();
+    const { playerPosition, currentRoomId, activeOverlay, focusedItem } = usePortfolioStore.getState();
     const focus = getFocusView(activeOverlay, currentRoomId);
 
     if (focus && camera instanceof THREE.PerspectiveCamera) {
       // fit the furniture into the part of the screen the docked panel leaves free
-      const { side, bottom, top } = dockedShare(size.width, size.height);
+      const { side, bottom, top } = coveredShare(size.width, size.height, activeOverlay === 'trophies' && focusedItem !== null);
       const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const tanH = tanV * (size.width / size.height);
       const [fitW, fitH] = focus.fit;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { room } from './palette';
 import { DecorLight } from './quality';
 import { paintSky } from './sky';
-import { TechBooks } from './TechBooks';
+import { SkillBooks } from './SkillBooks';
 import { useDayPhase, windowLight } from '@/lib/time-of-day';
 import { Block, ImagePlane, seeded, useCanvasTexture } from './shared';
 
@@ -468,7 +468,7 @@ export function Bookshelf() {
       {[0.06, 0.28, 0.72, 1.17, 1.62, 1.88].map((y) => (
         <Block color={room.sand} key={y} position={[0, y, 0]} radius={0.012} size={[0.6, 0.04, 1.54]} />
       ))}
-      <TechBooks />
+      <SkillBooks />
       {/* top shelf: plant, trophy and the VioletHat cartridge box */}
       <mesh castShadow position={[0, 1.71, 0.42]}>
         <cylinderGeometry args={[0.09, 0.07, 0.15, 16]} />

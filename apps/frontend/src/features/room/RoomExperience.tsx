@@ -557,11 +557,13 @@ export default function RoomExperience() {
               nearestHint={nearestObject?.hint ?? null}
             />
           )}
-          <MobileControls label={activeOverlay ? null : (nearestObject?.label ?? null)} onInteract={interact} />
-          <button className="floating-contact" onClick={() => setOverlay('mailbox')} type="button">
-            <Mail size={18} />
-            Contact
-          </button>
+          {closeUp ? null : <MobileControls label={activeOverlay ? null : (nearestObject?.label ?? null)} onInteract={interact} />}
+          {closeUp ? null : (
+            <button className="floating-contact" onClick={() => setOverlay('mailbox')} type="button">
+              <Mail size={18} />
+              Contact
+            </button>
+          )}
         </>
       ) : null}
       {overlayLoaded ? (

@@ -1,16 +1,16 @@
 'use client';
 
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
-import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { Suspense, createContext, lazy, useContext, useMemo, useState } from 'react';
+import { AnimatePresence, m, type MotionStyle } from 'framer-motion';
 import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
-import { portfolioProjects, portfolioThemes, type Experience, type Project, type RoomTheme, type Skill } from '@portfolio/shared';
+import { portfolioProjects, portfolioThemes, portfolioTrophies, type Experience, type Project, type RoomTheme, type Skill, type Trophy as TrophyItem } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
 import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { TechChips, TechIcon, getTechIcon } from '@/lib/tech-icons';
-import { projectsUsing, shelfBookNames, shelfBooks } from '@/lib/bookshelf';
+import { projectsUsing, skillBooks } from '@/lib/bookshelf';
 import { TrophyBadge, trophyStyle } from '@/lib/trophy-style';
 import { getFocusView } from '@/features/room/focus';
 import { VolumeMixer } from '@/components/VolumeMixer';
@@ -27,8 +27,8 @@ type PortfolioOverlayProps = {
   usingFallback: boolean;
 };
 
-/** True while the panel sits beside a furniture close-up instead of over the room. */
-const DockedContext = createContext(false);
+/** True while the camera is in a furniture close-up: panels become a light HUD over the scene. */
+const CloseUpContext = createContext(false);
 
 function OverlayShell({
   title,
@@ -42,13 +42,12 @@ function OverlayShell({
   className?: string;
 }) {
   const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
-  const docked = useContext(DockedContext);
 
   return (
     <m.section
       aria-label={title}
-      aria-modal={docked ? undefined : 'true'}
-      className={`overlay-panel ${wide && !docked ? 'overlay-panel-wide' : ''} ${docked ? 'overlay-panel-docked' : ''} ${className}`.trim()}
+      aria-modal="true"
+      className={`overlay-panel ${wide ? 'overlay-panel-wide' : ''} ${className}`.trim()}
       initial={{ opacity: 0, scale: 0.9, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -808,20 +807,71 @@ function AboutOverlay() {
   );
 }
 
-function BookshelfOverlay({ skills }: { skills: Skill[] }) {
+function CloseUpBar({ title, hint, children, beside = false }: { title: string; hint: string; children?: ReactNode; beside?: boolean }) {
+  const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
+  return (
+    <m.nav
+      animate={{ opacity: 1, y: 0 }}
+      aria-label={title}
+      className={`closeup-bar ${beside ? 'is-beside' : ''}`.trim()}
+      exit={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 16 }}
+      transition={{ duration: 0.25 }}
+    >
+      <div className="closeup-bar-head">
+        <p>
+          <strong>{title}</strong> <span>{hint}</span>
+        </p>
+        <button className="closeup-back" onClick={closeOverlay} type="button">
+          <X size={16} /> Back to the room
+        </button>
+      </div>
+      {children}
+    </m.nav>
+  );
+}
+
+function BookshelfCloseUp() {
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
-  const selected = focusedItem ? shelfBooks.find((book) => book.name === focusedItem) : undefined;
-  const selectedProjects = focusedItem ? (selected?.usedIn ?? projectsUsing(focusedItem)) : [];
+  const open = skillBooks.find((book) => book.id === focusedItem);
+
+  return (
+    <CloseUpBar hint="Rest the cursor on a book to open it. Click outside to close it." title="Bookshelf">
+      <div className="closeup-chips" role="group" aria-label="Skill books">
+        {skillBooks.map((book) => (
+          <button
+            aria-pressed={book.id === focusedItem}
+            key={book.id}
+            onClick={() => setFocusedItem(book.id === focusedItem ? null : book.id)}
+            style={{ '--chip-color': book.color } as CSSProperties}
+            type="button"
+          >
+            {book.title}
+          </button>
+        ))}
+      </div>
+      {/* the pages are painted in 3D; screen readers get the same content here */}
+      <div aria-live="polite" className="sr-only">
+        {open ? `${open.title}: ${open.reasoning} Technologies: ${open.techs.join(', ')}.` : ''}
+      </div>
+    </CloseUpBar>
+  );
+}
+
+function BookshelfOverlay({ skills }: { skills: Skill[] }) {
+  const closeUp = useContext(CloseUpContext);
+  const [selected, setSelected] = useState<string | null>(null);
+  if (closeUp) return <BookshelfCloseUp />;
+  const selectedProjects = selected ? projectsUsing(selected) : [];
 
   return (
     <OverlayShell className="bookshelf-panel" title="Bookshelf">
-      <p className="shelf-intro">One book per technology, shelved like my CV. Pick a book to see where I used it.</p>
-      {focusedItem ? (
+      {selected ? (
         <section className="shelf-selected" aria-live="polite">
-          <TechIcon name={focusedItem} size={28} />
+          <TechIcon name={selected} size={28} />
           <div>
-            <h3>{focusedItem}</h3>
+            <h3>{selected}</h3>
             <p>
               {selectedProjects.length > 0
                 ? `Used in ${selectedProjects.join(', ')}.`
@@ -844,13 +894,7 @@ function BookshelfOverlay({ skills }: { skills: Skill[] }) {
             <ul className="shelf-techs">
               {skill.appliedIn.map((tech) => (
                 <li key={tech}>
-                  <button
-                    aria-pressed={focusedItem === tech}
-                    className={shelfBookNames.has(tech) ? 'on-shelf' : ''}
-                    onClick={() => setFocusedItem(focusedItem === tech ? null : tech)}
-                    onMouseEnter={() => (shelfBookNames.has(tech) ? setFocusedItem(tech) : undefined)}
-                    type="button"
-                  >
+                  <button aria-pressed={selected === tech} onClick={() => setSelected(selected === tech ? null : tech)} type="button">
                     {getTechIcon(tech) ? <TechIcon name={tech} size={14} /> : null}
                     {tech}
                   </button>
@@ -1011,33 +1055,117 @@ function GoalsOverlay() {
   );
 }
 
-function TrophiesOverlay() {
-  const { trophies, loading, error, usingFallback } = useGoalsAndTrophies();
+const trophyProjects = new Map(portfolioTrophies.map((trophy) => [trophy.title, trophy.projects ?? []]));
+const projectsBySlug = new Map(portfolioProjects.map((project) => [project.slug, project]));
+
+function TrophyStory({ trophy }: { trophy: TrophyItem }) {
+  const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
+  const style = trophyStyle(trophy.category);
+  const projects = (trophyProjects.get(trophy.title) ?? []).map((slug) => projectsBySlug.get(slug)).filter((project) => project !== undefined);
+
+  return (
+    <m.article
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      aria-label={trophy.title}
+      className="trophy-story"
+      exit={{ opacity: 0, x: 24 }}
+      initial={{ opacity: 0, x: 24 }}
+      key={trophy.id}
+      style={{ '--trophy-color': style.deep } as unknown as MotionStyle}
+      transition={{ duration: 0.28 }}
+    >
+      <button aria-label="Close this trophy" className="trophy-story-close" onClick={() => setFocusedItem(null)} type="button">
+        <X size={18} />
+      </button>
+      <header>
+        <TrophyBadge category={trophy.category} size={60} />
+        <div>
+          <p className="trophy-row-meta">
+            {style.label} · {formatTimelineDate(trophy.dateEarned)}
+          </p>
+          <h3>{trophy.title}</h3>
+        </div>
+      </header>
+      <p>{trophy.description}</p>
+      {projects.map((project) => {
+        const cover = project.thumbnail ?? (project.gifDemo?.match(/\.(mp4|webm)$/i) ? posterFor(project.gifDemo) : undefined);
+        return (
+          <section className="trophy-project" key={project.slug}>
+            <p className="trophy-project-kicker">The project behind it</p>
+            {cover ? <img alt="" loading="lazy" src={cover} /> : null}
+            <h4>{project.title}</h4>
+            <p>{project.highlight}</p>
+            <TechChips items={project.stack} label={`${project.title} stack`} limit={5} />
+            <div className="trophy-links">
+              {project.githubUrl ? (
+                <a href={project.githubUrl} rel="noreferrer" target="_blank">
+                  <Github size={14} /> Code
+                </a>
+              ) : null}
+              {project.liveUrl ? (
+                <a href={project.liveUrl} rel="noreferrer" target="_blank">
+                  <ExternalLink size={14} /> Live
+                </a>
+              ) : null}
+              {project.demoUrl ? (
+                <a href={project.demoUrl} rel="noreferrer" target="_blank">
+                  <Play size={14} /> Demo video
+                </a>
+              ) : null}
+            </div>
+          </section>
+        );
+      })}
+      {trophy.proofUrl && !projects.some((project) => project.githubUrl === trophy.proofUrl || project.liveUrl === trophy.proofUrl) ? (
+        <a className="trophy-proof trophy-story-proof" href={trophy.proofUrl} rel="noreferrer" target="_blank">
+          See the proof <ExternalLink size={13} />
+        </a>
+      ) : null}
+      {projects.length === 0 && !trophy.proofUrl ? <p className="muted">No public link for this one: it lives in my CV and references.</p> : null}
+    </m.article>
+  );
+}
+
+function TrophiesCloseUp() {
+  const { trophies } = useGoalsAndTrophies();
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
-  const listRef = useRef<HTMLOListElement>(null);
+  const picked = trophies.find((trophy) => trophy.id === focusedItem);
 
-  // a trophy picked on the 3D shelf scrolls its row into view
-  useEffect(() => {
-    if (!focusedItem) return;
-    listRef.current?.querySelector(`[data-trophy="${CSS.escape(focusedItem)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [focusedItem]);
+  return (
+    <>
+      <CloseUpBar beside={Boolean(picked)} hint="Click a trophy to see the story and the proof behind it." title="Trophy Shelf">
+        {/* keyboard and screen-reader route to the same trophies */}
+        <ul className="sr-only-focusable">
+          {trophies.map((trophy) => (
+            <li key={trophy.id}>
+              <button onClick={() => setFocusedItem(trophy.id)} type="button">
+                {trophy.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </CloseUpBar>
+      <AnimatePresence mode="wait">{picked ? <TrophyStory trophy={picked} /> : null}</AnimatePresence>
+    </>
+  );
+}
+
+function TrophiesOverlay() {
+  const closeUp = useContext(CloseUpContext);
+  const { trophies, loading, error, usingFallback } = useGoalsAndTrophies();
+  const [picked, setPicked] = useState<string | null>(null);
+  if (closeUp) return <TrophiesCloseUp />;
 
   return (
     <OverlayShell className="trophies-panel" title="Trophy Shelf">
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
-      <ol className="trophy-list" ref={listRef}>
+      <ol className="trophy-list">
         {trophies.map((trophy) => {
           const style = trophyStyle(trophy.category);
           return (
-            <li
-              className={trophy.id === focusedItem ? 'is-focused' : ''}
-              data-trophy={trophy.id}
-              key={trophy.id}
-              onMouseEnter={() => setFocusedItem(trophy.id)}
-              style={{ '--trophy-color': style.deep } as CSSProperties}
-            >
-              <button className="trophy-row" onClick={() => setFocusedItem(trophy.id)} type="button">
+            <li className={trophy.id === picked ? 'is-focused' : ''} key={trophy.id} style={{ '--trophy-color': style.deep } as CSSProperties}>
+              <button className="trophy-row" onClick={() => setPicked(trophy.id === picked ? null : trophy.id)} type="button">
                 <TrophyBadge category={trophy.category} size={52} />
                 <span className="trophy-row-text">
                   <span className="trophy-row-meta">
@@ -1137,15 +1265,15 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
     ),
   };
 
-  const docked = Boolean(getFocusView(activeOverlay, currentRoomId));
+  const closeUp = Boolean(getFocusView(activeOverlay, currentRoomId));
 
   return (
-    <DockedContext.Provider value={docked}>
+    <CloseUpContext.Provider value={closeUp}>
       <AnimatePresence>
         {activeOverlay ? (
-          <div className={`overlay-backdrop ${docked ? 'is-docked' : ''}`.trim()}>{overlayMap[activeOverlay]}</div>
+          <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()}>{overlayMap[activeOverlay]}</div>
         ) : null}
       </AnimatePresence>
-    </DockedContext.Provider>
+    </CloseUpContext.Provider>
   );
 }

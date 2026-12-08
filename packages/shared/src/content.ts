@@ -654,7 +654,10 @@ export const portfolioSkills: Skill[] = [
 
 // Achievements shown on the trophy shelf. Dates of technical milestones are the date the
 // repository reached them (last push of the measured version).
-export const portfolioTrophies: Trophy[] = [
+/** A trophy plus the projects that earned it, shown when it is picked on the shelf. */
+export type TrophyContent = Trophy & { projects?: string[] };
+
+export const portfolioTrophies: TrophyContent[] = [
   {
     id: 'trophy-aws-sbg-leader',
     title: 'AWS Student Builder Group Leader',
@@ -666,6 +669,7 @@ export const portfolioTrophies: Trophy[] = [
   },
   {
     id: 'trophy-space-apps-2026',
+    projects: ['agrofarm'],
     title: 'NASA Space Apps 2026 — team Quetzpaciales',
     description:
       'Shipped AgroFarm with a six-person team: I owned the ML side, including a maize-leaf disease classifier at 95.43% macro F1.',
@@ -676,6 +680,7 @@ export const portfolioTrophies: Trophy[] = [
   },
   {
     id: 'trophy-galaxy-frame-time',
+    projects: ['galaxy-renderer'],
     title: 'A solar system at 12.47 ms per frame, no GPU',
     description: 'Galaxy, my CPU software renderer in Rust, holds 12.47 ms per frame on 16 threads with culling and LOD.',
     icon: 'Cpu',
@@ -685,6 +690,7 @@ export const portfolioTrophies: Trophy[] = [
   },
   {
     id: 'trophy-violethat-cycles',
+    projects: ['violethat-raycaster'],
     title: '83% fewer CPU cycles on a Game Boy Advance',
     description: 'Cut VioletHat’s cycles per frame from 6.46M to 1.12M (2.6 → 14.9 FPS) with fixed-point math and memory placement.',
     icon: 'Gamepad2',
@@ -722,6 +728,7 @@ export const portfolioTrophies: Trophy[] = [
   },
   {
     id: 'trophy-lisp-interpreter',
+    projects: ['lisp-interpreter'],
     title: 'Built a Working Lisp Interpreter',
     description: 'A Lisp interpreter in Java with its own lexer, parser and recursive evaluator.',
     icon: 'Code',
@@ -731,6 +738,7 @@ export const portfolioTrophies: Trophy[] = [
   },
   {
     id: 'trophy-first-freelance',
+    projects: ['bodegas-ecommerce-platform'],
     title: 'First Freelance Contract Delivered',
     description: 'Delivered a production backend with REST APIs, PostgreSQL and a Dockerized deployment for a freelance client.',
     icon: 'Briefcase',

@@ -2613,39 +2613,284 @@ code {
 
 /* ── Furniture close-ups: docked panel, trophy list, bookshelf ────────────── */
 
-.overlay-backdrop.is-docked {
-  place-items: stretch end;
-  padding: 76px 16px 16px;
+.overlay-backdrop.is-closeup {
+  display: block;
+  padding: 0;
   background: transparent;
   backdrop-filter: none;
   pointer-events: none;
 }
 
-.overlay-backdrop.is-docked > * {
+.overlay-backdrop.is-closeup > * {
   pointer-events: auto;
 }
 
-.overlay-panel-docked {
-  width: min(460px, 42vw);
-  max-height: none;
-  height: 100%;
-  padding: clamp(18px, 2vw, 28px);
-  border-width: 1px;
-  background: rgba(251, 248, 243, 0.94);
-  backdrop-filter: blur(10px);
+.closeup-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 16px;
+  z-index: 41;
+  display: grid;
+  gap: 10px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid rgba(244, 238, 230, 0.14);
+  border-radius: 14px;
+  background: rgba(27, 33, 48, 0.82);
+  color: var(--color-paper);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(12px);
+}
+
+.closeup-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.closeup-bar-head p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.closeup-bar-head strong {
+  margin-right: 8px;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.closeup-bar-head span {
+  color: rgba(244, 238, 230, 0.72);
+}
+
+.closeup-back {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(244, 238, 230, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.closeup-back:hover {
+  border-color: var(--color-amber);
+  color: var(--color-amber);
+}
+
+.closeup-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.closeup-chips button {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--chip-color) 70%, white 10%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip-color) 35%, transparent);
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.closeup-chips button[aria-pressed='true'] {
+  background: var(--chip-color);
+  box-shadow: 0 0 0 2px rgba(244, 217, 168, 0.6);
+}
+
+/* a trophy's story card takes the right side of wide screens; the bar moves out of its way */
+@media (min-aspect-ratio: 1/1) {
+  .closeup-bar.is-beside {
+    right: calc(min(420px, 40vw) + 12px);
+    margin: 0;
+  }
 }
 
 @media (max-aspect-ratio: 1/1) {
-  .overlay-backdrop.is-docked {
-    place-items: end stretch;
-    padding: 0;
+  .closeup-bar.is-beside {
+    display: none;
   }
+}
 
-  .overlay-panel-docked {
+@media (max-width: 640px) {
+  .closeup-bar-head span {
+    display: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  list-style: none;
+}
+
+.sr-only-focusable:focus-within {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sr-only-focusable button {
+  padding: 5px 10px;
+  border: 1px solid rgba(244, 238, 230, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-paper);
+  font: inherit;
+  font-size: 12px;
+}
+
+.trophy-story {
+  position: fixed;
+  top: 84px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(400px, calc(40vw - 16px));
+  padding: 22px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-default);
+  border-top: 4px solid var(--trophy-color);
+  border-radius: 14px;
+  background: rgba(251, 248, 243, 0.97);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+}
+
+.trophy-story header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding-right: 28px;
+}
+
+.trophy-story h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.trophy-story > p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.trophy-story-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.trophy-project {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.trophy-project img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.trophy-project h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.trophy-project > p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-text-secondary);
+}
+
+.trophy-project-kicker {
+  color: var(--trophy-color) !important;
+  font-family: var(--font-mono);
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trophy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trophy-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--color-tag-border);
+  border-radius: 999px;
+  color: var(--color-amber-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trophy-story-proof {
+  align-self: flex-start;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .trophy-story {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
     width: 100%;
-    height: 48vh;
+    max-height: 56vh;
     border-radius: 16px 16px 0 0;
-    border-bottom: 0;
   }
 }
 

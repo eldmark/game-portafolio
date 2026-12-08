@@ -1,4 +1,4 @@
-import type { Experience, Skill, Trophy, portfolioProjects } from '@portfolio/shared';
+import type { Experience, Skill, TrophyContent, portfolioProjects } from '@portfolio/shared';
 
 type ProjectContent = (typeof portfolioProjects)[number];
 
@@ -34,7 +34,7 @@ export function toSkillRow({ id: _id, ...skill }: Skill) {
   return { ...skill, icon: skill.icon ?? null };
 }
 
-export function toTrophyRow({ id: _id, ...trophy }: Trophy) {
+export function toTrophyRow({ id: _id, projects: _projects, ...trophy }: TrophyContent) {
   return {
     ...trophy,
     icon: trophy.icon ?? null,
