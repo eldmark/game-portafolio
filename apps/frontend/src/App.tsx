@@ -31,6 +31,7 @@ const App: React.FC = () => {
               />
 
               <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
