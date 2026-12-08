@@ -1268,12 +1268,14 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
   const closeUp = Boolean(getFocusView(activeOverlay, currentRoomId));
 
   return (
-    <CloseUpContext.Provider value={closeUp}>
-      <AnimatePresence>
-        {activeOverlay ? (
-          <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()}>{overlayMap[activeOverlay]}</div>
-        ) : null}
-      </AnimatePresence>
-    </CloseUpContext.Provider>
+    <AnimatePresence>
+      {activeOverlay ? (
+        // the provider lives inside the animated child: a panel that is leaving keeps the mode it
+        // opened in, instead of re-rendering as the other layout and never finishing its exit
+        <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()} key={activeOverlay}>
+          <CloseUpContext.Provider value={closeUp}>{overlayMap[activeOverlay]}</CloseUpContext.Provider>
+        </div>
+      ) : null}
+    </AnimatePresence>
   );
 }

@@ -104,15 +104,19 @@ function InteractableObject({
     object.position[2],
   ];
 
+  const panelOpen = usePortfolioStore((state) => state.activeOverlay !== null);
+
   return (
     <group>
-      {/* invisible hit box so the object itself is clickable */}
-      <mesh onClick={onOpen} position={object.position}>
-        <boxGeometry args={object.size} />
-        <meshBasicMaterial depthWrite={false} opacity={0} transparent />
-      </mesh>
+      {/* invisible hit box so the object itself is clickable; off while a panel or close-up is open */}
+      {panelOpen ? null : (
+        <mesh onClick={onOpen} position={object.position}>
+          <boxGeometry args={object.size} />
+          <meshBasicMaterial depthWrite={false} opacity={0} transparent />
+        </mesh>
+      )}
       <FloorMarker active={active} position={markerPosition} />
-      {active ? (
+      {active && !panelOpen ? (
         <InteractionLabels hint={object.hint} label={object.label} onOpen={onOpen} position={markerPosition} />
       ) : null}
     </group>
@@ -122,6 +126,7 @@ function InteractableObject({
 function DoorInteractable({ door, active }: { door: DoorObject; active: boolean }) {
   const setRoom = usePortfolioStore((state) => state.setRoom);
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
+  const panelOpen = usePortfolioStore((state) => state.activeOverlay !== null);
   const onOpen = () => (door.picker ? setOverlay('rooms') : setRoom(door.targetRoom));
   const markerPosition: [number, number, number] = door.markerPosition ?? [
     door.position[0],
@@ -158,7 +163,7 @@ function DoorInteractable({ door, active }: { door: DoorObject; active: boolean 
         </mesh>
       </group>
       <FloorMarker active={active} position={markerPosition} />
-      {active ? (
+      {active && !panelOpen ? (
         <InteractionLabels hint={door.hint} label={door.label} onOpen={onOpen} position={markerPosition} />
       ) : null}
     </group>

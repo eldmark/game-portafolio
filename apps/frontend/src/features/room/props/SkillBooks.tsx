@@ -21,16 +21,19 @@ const display = '"Fraunces Variable", Georgia, serif';
 const body = '"Instrument Sans Variable", system-ui, sans-serif';
 const mono = '"JetBrains Mono Variable", ui-monospace, monospace';
 
-function canvasTexture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+function canvasTexture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void, scale = 1) {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
+  texture.generateMipmaps = scale === 1;
+  if (scale > 1) texture.minFilter = THREE.LinearFilter;
   const draw = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, width, height);
     paint(ctx);
     texture.needsUpdate = true;
@@ -110,6 +113,9 @@ function paintCover(book: SkillBook) {
   });
 }
 
+// pages fill most of the screen when read, so they are painted far denser than spines
+const pageScale = () => Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1) + 1));
+
 function paintLeftPage(book: SkillBook, index: number) {
   return canvasTexture(600, 740, (ctx) => {
     ctx.fillStyle = PAPER;
@@ -141,7 +147,7 @@ function paintLeftPage(book: SkillBook, index: number) {
     ctx.fillStyle = book.color;
     ctx.font = `500 22px ${mono}`;
     ctx.fillText(`${book.techs.length} TECHNOLOGIES · ${book.projectCount} PROJECTS`, 56, 680);
-  });
+  }, pageScale());
 }
 
 function paintRightPage(book: SkillBook) {
@@ -184,7 +190,7 @@ function paintRightPage(book: SkillBook) {
       } while (ctx.measureText(tech).width > (columns === 2 ? 190 : 420) && font > 16);
       ctx.fillText(tech, x + size + 14, y);
     });
-  });
+  }, pageScale());
 }
 
 const smooth = (edge0: number, edge1: number, value: number) => THREE.MathUtils.smoothstep(value, edge0, edge1);
