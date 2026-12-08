@@ -1,11 +1,13 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import type { RoomId } from '@/lib/store';
 import { AudioManager } from './AudioManager';
 import { RoomScene } from './RoomScene';
+import { RenderQualityContext } from './props/quality';
 
 type RoomStageProps = {
   roomId: RoomId;
@@ -43,10 +45,12 @@ function getRenderProfile(): RenderProfile {
   const lowPowerDevice =
     deviceMemory <= 4 || hardwareConcurrency <= 4 || prefersReducedMotion || compactViewport;
 
+  // phones with headroom get a sharper start; PerformanceMonitor lowers it if needed
+  const weakDevice = deviceMemory <= 4 || hardwareConcurrency <= 4;
   return lowPowerDevice
     ? {
         antialias: false,
-        dpr: [0.75, 1],
+        dpr: weakDevice ? [0.75, 1] : [1, 1.5],
         powerPreference: 'default',
         shadows: false,
       }
@@ -60,6 +64,9 @@ function getRenderProfile(): RenderProfile {
 
 export default function RoomStage({ roomId, activeObjectId, nearestHint }: RoomStageProps) {
   const renderProfile = useMemo(() => getRenderProfile(), []);
+  const [minDpr, maxDpr] = renderProfile.dpr;
+  const [dpr, setDpr] = useState(maxDpr);
+  const quality = renderProfile.shadows ? 'high' : 'low';
 
   return (
     <>
@@ -68,7 +75,7 @@ export default function RoomStage({ roomId, activeObjectId, nearestHint }: RoomS
         <ErrorBoundary>
           <Canvas
             camera={{ position: [0, 4.2, 6.5], fov: 45 }}
-            dpr={renderProfile.dpr}
+            dpr={dpr}
             gl={{
               alpha: false,
               antialias: renderProfile.antialias,
@@ -80,13 +87,21 @@ export default function RoomStage({ roomId, activeObjectId, nearestHint }: RoomS
             }}
             shadows={renderProfile.shadows}
           >
-            <Suspense fallback={null}>
-              <RoomScene
-                activeObjectId={activeObjectId}
-                enableShadows={renderProfile.shadows}
-                roomId={roomId}
-              />
-            </Suspense>
+            <PerformanceMonitor
+              flipflops={3}
+              onDecline={() => setDpr(minDpr)}
+              onFallback={() => setDpr(minDpr)}
+              onIncline={() => setDpr(maxDpr)}
+            />
+            <RenderQualityContext.Provider value={quality}>
+              <Suspense fallback={null}>
+                <RoomScene
+                  activeObjectId={activeObjectId}
+                  enableShadows={renderProfile.shadows}
+                  roomId={roomId}
+                />
+              </Suspense>
+            </RenderQualityContext.Provider>
           </Canvas>
         </ErrorBoundary>
         <div className="hud">
