@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useCharacterStore } from '@/lib/character-store';
 import { logDialogue, trackVisit, endVisit } from '@/lib/api';
+import { getAnalyticsSessionId, getConsent, setConsent } from '@/lib/consent';
+import { LegalCard, LegalText } from '@/features/legal/Legal';
 import { aboutProfile } from '@/lib/portfolio-fallback';
 import { usePortfolioData } from '@/lib/usePortfolioData';
 import { usePortfolioStore } from '@/lib/store';
@@ -132,10 +134,15 @@ function EntryScreen() {
   const audioStarted = usePortfolioStore((state) => state.audioStarted);
   const startAudio = usePortfolioStore((state) => state.startAudio);
   const navigate = useNavigate();
-  const [termsAccepted, setTermsAccepted] = useState(() => {
-    return typeof window !== 'undefined' &&
-      window.localStorage.getItem('portfolio-terms-accepted') === 'true';
-  });
+  const [consent, setConsentState] = useState(() => getConsent());
+  const [showLegal, setShowLegal] = useState(false);
+  const termsAccepted = consent !== null;
+
+  useEffect(() => {
+    const sync = () => setConsentState(getConsent());
+    window.addEventListener('portfolio-consent', sync);
+    return () => window.removeEventListener('portfolio-consent', sync);
+  }, []);
 
   function enterPortfolio(recruiterMode = false) {
     if (!audioStarted) {
@@ -143,17 +150,6 @@ function EntryScreen() {
     }
 
     enterRoom(recruiterMode);
-  }
-
-  function acceptTerms() {
-    window.localStorage.setItem('portfolio-terms-accepted', 'true');
-    setTermsAccepted(true);
-  }
-
-  function declineTerms() {
-    window.localStorage.removeItem('portfolio-terms-accepted');
-    window.close();
-    window.location.replace('about:blank');
   }
 
   return (
@@ -205,6 +201,7 @@ function EntryScreen() {
             <img alt={`${aboutProfile.name} portrait`} src="/assets/Me/yo.jpg" />
           </figure>
         </div>
+        <LegalCard />
       </section>
 
       {!termsAccepted ? (
@@ -216,19 +213,28 @@ function EntryScreen() {
             className="terms-modal"
             role="dialog"
           >
-            <p className="eyebrow">Terms &amp; Conditions</p>
-            <h2 id="terms-modal-title">Consent required</h2>
+            <p className="eyebrow">Terms &amp; privacy</p>
+            <h2 id="terms-modal-title">Can I count your visit?</h2>
             <p id="terms-modal-copy">
-              By using this portfolio, I may collect usage data such as visits, recruiter-mode
-              usage, dialogue interactions, and session duration for statistics and portfolio
-              improvements.
+              With your permission the portfolio records anonymous usage: a random session ID, whether you used
+              Recruiter Mode, your device type, which sections you opened and how long you stayed. No ads, no
+              third-party trackers. Declining changes nothing in how the portfolio works.
             </p>
+            {showLegal ? (
+              <div className="terms-modal-legal">
+                <LegalText open />
+              </div>
+            ) : (
+              <button className="legal-link" onClick={() => setShowLegal(true)} type="button">
+                Read the privacy notice and terms of use
+              </button>
+            )}
             <div className="terms-modal-actions">
-              <button className="primary-button" onClick={acceptTerms} type="button">
+              <button className="primary-button" onClick={() => setConsent('accepted')} type="button">
                 Accept and continue
               </button>
-              <button className="secondary-button" onClick={declineTerms} type="button">
-                Decline and exit
+              <button className="secondary-button" onClick={() => setConsent('declined')} type="button">
+                Continue without analytics
               </button>
             </div>
           </section>
@@ -412,12 +418,10 @@ export default function RoomExperience() {
   }, []);
 
   useEffect(() => {
-    sessionRef.current = window.localStorage.getItem('portfolio-session-id') ?? createSessionId();
-    window.localStorage.setItem('portfolio-session-id', sessionRef.current);
-  }, []);
-
-  useEffect(() => {
-    if (!enteredRoom || !sessionRef.current) return;
+    if (!enteredRoom) return;
+    // analytics only run for visitors who accepted them (see lib/consent.ts)
+    sessionRef.current = getAnalyticsSessionId(createSessionId);
+    if (!sessionRef.current) return;
 
     void trackVisit(sessionRef.current, recruiterMode).catch(() => undefined);
   }, [enteredRoom, recruiterMode]);
