@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { m, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Download, Github, Linkedin, Mail } from 'lucide-react';
-import { portfolioProjects, portfolioSkills, type Experience, type Project } from '@portfolio/shared';
+import { portfolioProjects, portfolioSkills, portfolioThemes, type Experience, type Project, type RoomTheme } from '@portfolio/shared';
 import { aboutProfile } from '@/lib/portfolio-fallback';
 import { usePortfolioData } from '@/lib/usePortfolioData';
 import './recruiter.css';
@@ -192,14 +192,17 @@ export default function RecruiterPage() {
   const reduceMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState('');
 
+  // same tracks as the CV versions and the themed rooms
+  const [track, setTrack] = useState<RoomTheme | 'all'>('all');
   const { featured, archive } = useMemo(() => {
     const byYear = (a: Project, b: Project) =>
       (projectExtras.get(b.slug)?.year ?? 0) - (projectExtras.get(a.slug)?.year ?? 0);
+    const inTrack = (p: Project) => track === 'all' || (projectExtras.get(p.slug)?.themes.includes(track) ?? false);
     return {
-      featured: projects.filter((p) => p.featured).slice(0, 6),
-      archive: projects.filter((p) => !p.featured).sort(byYear),
+      featured: projects.filter((p) => p.featured && inTrack(p)).slice(0, 6),
+      archive: projects.filter((p) => !p.featured && inTrack(p)).sort(byYear),
     };
-  }, [projects]);
+  }, [projects, track]);
 
   const orderedSkills = useMemo(
     () =>
@@ -293,6 +296,13 @@ export default function RecruiterPage() {
         </Section>
 
         <Section id="work" title="Selected work">
+          <div aria-label="Filter projects by track" className="rp-tracks" role="group">
+            {[{ id: 'all' as const, label: 'All' }, ...portfolioThemes.map((theme) => ({ id: theme.id, label: theme.title.replace(/ (Software )?(Engineer|Analyst)$/, '') }))].map((item) => (
+              <button aria-pressed={track === item.id} key={item.id} onClick={() => setTrack(item.id)} type="button">
+                {item.label}
+              </button>
+            ))}
+          </div>
           <div className="rp-work-list">
             {featured.map((project) => (
               <FeaturedProject key={project.id} project={project} />

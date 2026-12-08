@@ -559,3 +559,31 @@
     transition: none !important;
   }
 }
+
+/* track filter above Selected work: plain text chips, the pressed one gets the ink underline */
+.rp-tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0 0 1.6rem;
+}
+
+.rp-tracks button {
+  padding: 0.25rem 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--rp-muted);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.rp-tracks button:hover {
+  color: var(--color-ink);
+}
+
+.rp-tracks button[aria-pressed='true'] {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-amber);
+}
