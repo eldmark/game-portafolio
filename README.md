@@ -142,6 +142,8 @@ npm run dev
 
 > The seed script is destructive — it wipes existing records before recreating them. Use it on development databases only.
 
+Portfolio content (projects, experiences, skills) lives in `packages/shared/src/content.ts`. To push edits to a live database without wiping it, run `npm run db:sync-content --workspace @portfolio/backend` (details in [operations.md](documentations/operations.md#updating-portfolio-content-in-production)). Visual decisions are recorded in [DESIGN.md](DESIGN.md).
+
 ### Environment variables
 
 **`apps/backend/.env`**
