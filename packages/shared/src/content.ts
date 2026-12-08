@@ -117,7 +117,7 @@ export const portfolioProjects: ProjectContent[] = [
     id: 'bodegas-ecommerce-platform',
     slug: 'bodegas-ecommerce-platform',
     year: 2026,
-    themes: ['fullstack', 'backend'],
+    themes: ['fullstack', 'backend', 'data'],
     title: 'Bodega de Licores — E-commerce in production',
     highlight: 'Live in production, 3 high-severity vulnerabilities → 0',
     description:
@@ -193,7 +193,7 @@ export const portfolioProjects: ProjectContent[] = [
     id: 'brain-lab',
     slug: 'brain-lab',
     year: 2026,
-    themes: ['ai', 'backend'],
+    themes: ['ai', 'backend', 'data'],
     title: 'Brain Lab — memory engine for AI agents',
     highlight: 'Hybrid search (BM25 + vectors) served over MCP',
     description:

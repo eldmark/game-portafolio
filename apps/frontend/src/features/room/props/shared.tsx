@@ -93,6 +93,8 @@ export function useCanvasTexture(
   width: number,
   height: number,
   paint: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
+  /** Repaint when this changes (for paint functions that depend on data). */
+  cacheKey = '',
 ) {
   return useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -103,8 +105,8 @@ export function useCanvasTexture(
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
-    // paint functions are module-level constants, so size is the only input
-  }, [width, height]);
+    // paint is a module-level function or keyed by cacheKey, so these are the only inputs
+  }, [width, height, cacheKey]);
 }
 
 /** Seeded random so procedural details look the same on every visit. */

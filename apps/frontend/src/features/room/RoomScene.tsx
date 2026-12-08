@@ -10,6 +10,7 @@ import { rooms, type DoorObject, type RoomDefinition } from './rooms';
 import type { RoomObject } from './room-objects';
 import { ArchiveRoomProps } from './props/ArchiveRoomProps';
 import { MainRoomProps } from './props/MainRoomProps';
+import { ThemeRoomProps } from './props/ThemeRoomProps';
 import { room as palette } from './props/palette';
 import { Block } from './props/shared';
 
@@ -109,7 +110,8 @@ function InteractableObject({
 
 function DoorInteractable({ door, active }: { door: DoorObject; active: boolean }) {
   const setRoom = usePortfolioStore((state) => state.setRoom);
-  const onOpen = () => setRoom(door.targetRoom);
+  const setOverlay = usePortfolioStore((state) => state.setOverlay);
+  const onOpen = () => (door.picker ? setOverlay('rooms') : setRoom(door.targetRoom));
   const markerPosition: [number, number, number] = door.markerPosition ?? [
     door.position[0],
     0.02,
@@ -158,10 +160,13 @@ function CameraRig() {
   const lookAt = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(() => {
-    const [playerX, , playerZ] = usePortfolioStore.getState().playerPosition;
+    const { playerPosition, currentRoomId } = usePortfolioStore.getState();
+    const [playerX, , playerZ] = playerPosition;
+    // small rooms fit in frame, so the camera follows less and both side walls stay visible
+    const follow = rooms[currentRoomId].bounds.maxX > 3.5 ? 1 : 0.55;
     // pulled back a little so the back wall (window, highlights, board) stays in frame
-    target.set(playerX * 0.8, 5.1, playerZ * 0.6 + 6.4);
-    lookAt.set(playerX * 0.85, 1.0, playerZ * 0.6 - 1.1);
+    target.set(playerX * 0.8 * follow, 5.1, playerZ * 0.6 + 6.4);
+    lookAt.set(playerX * 0.85 * follow, 1.0, playerZ * 0.6 - 1.1);
     camera.position.lerp(target, 0.08);
     camera.lookAt(lookAt);
   });
@@ -253,7 +258,9 @@ export function RoomScene({
       />
       <pointLight color={palette.amber} distance={8} intensity={0.75} position={[0.25, 2.6, 0.2]} />
       <RoomShell room={room}>
-        {roomId === 'main' ? <MainRoomProps /> : <ArchiveRoomProps />}
+        {roomId === 'main' ? <MainRoomProps /> : null}
+        {roomId === 'archive' ? <ArchiveRoomProps /> : null}
+        {room.theme ? <ThemeRoomProps theme={room.theme} /> : null}
       </RoomShell>
       {room.objects.map((object) => (
         <InteractableObject

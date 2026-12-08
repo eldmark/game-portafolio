@@ -1,7 +1,8 @@
 import { create } from 'zustand';
+import type { RoomTheme } from '@portfolio/shared';
 import { getRoomSpawnPoint } from '@/features/room/rooms';
 
-export type RoomId = 'main' | 'archive';
+export type RoomId = 'main' | 'archive' | RoomTheme;
 
 export type OverlayType =
   | 'computer'
@@ -18,6 +19,8 @@ export type OverlayType =
   | 'trophies'
   | 'posts'
   | 'devlog'
+  | 'rooms'
+  | 'theme'
   | null;
 
 type Vec3Tuple = [number, number, number];
@@ -56,6 +59,7 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   setOverlay: (overlay) => set({ activeOverlay: overlay }),
   setRoom: (roomId) =>
     set({
+      activeOverlay: null,
       currentRoomId: roomId,
       playerPosition: getRoomSpawnPoint(roomId),
     }),

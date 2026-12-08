@@ -437,7 +437,10 @@ export default function RoomExperience() {
 
   const interact = useCallback(() => {
     if (!nearestObject || activeOverlay) return;
-    if (isDoor(nearestObject)) setRoom(nearestObject.targetRoom);
+    if (isDoor(nearestObject)) {
+      if (nearestObject.picker) setOverlay('rooms');
+      else setRoom(nearestObject.targetRoom);
+    }
     else setOverlay(nearestObject.overlay);
   }, [activeOverlay, nearestObject, setOverlay, setRoom]);
 

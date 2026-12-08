@@ -1,3 +1,4 @@
+import { portfolioThemes, type RoomTheme } from '@portfolio/shared';
 import type { RoomId } from '@/lib/store';
 import type { RoomObject } from './room-objects';
 
@@ -16,6 +17,8 @@ export type DoorObject = {
   position: [number, number, number];
   size: [number, number, number];
   targetRoom: RoomId;
+  /** Opens the room picker instead of walking straight into targetRoom. */
+  picker?: boolean;
   interactionDistance?: number;
   markerPosition?: [number, number, number];
 };
@@ -32,6 +35,7 @@ export type RoomDefinition = {
   colliders: Collider[];
   objects: RoomObject[];
   doors: DoorObject[];
+  theme?: RoomTheme;
 };
 
 const defaultBounds: Collider = {
@@ -47,6 +51,78 @@ const mainBounds: Collider = {
   minZ: -3,
   maxZ: 3.3,
 };
+
+// One room per CV version, all on the same floor plan: door on the left wall, project wall on
+// the back wall, the theme's centerpiece on the right (props/ThemeRoomProps.tsx).
+const themeLook: Record<RoomTheme, { wall: string; floor: string; centerpiece: string }> = {
+  backend: { wall: '#3A5280', floor: '#8A765F', centerpiece: 'Server rack' },
+  fullstack: { wall: '#5A4A44', floor: '#9A7B5C', centerpiece: 'Studio desk' },
+  systems: { wall: '#4A443D', floor: '#8C765E', centerpiece: 'Workbench' },
+  ai: { wall: '#355A5B', floor: '#8E7A64', centerpiece: 'Neural sculpture' },
+  data: { wall: '#424C68', floor: '#8A7864', centerpiece: 'Dashboard' },
+};
+
+function themedRoom(theme: RoomTheme): RoomDefinition {
+  const content = portfolioThemes.find((item) => item.id === theme)!;
+  const look = themeLook[theme];
+  return {
+    id: theme,
+    name: content.room,
+    theme,
+    spawnPoint: [-2.9, 0.45, 0.15],
+    background: '#1B2130',
+    fog: { color: '#1B2130', near: 8, far: 15 },
+    floorColor: look.floor,
+    wallColor: look.wall,
+    bounds: defaultBounds,
+    colliders: [
+      // centerpiece in the back-right corner
+      { minX: 1.2, maxX: 2.85, minZ: -2.6, maxZ: -0.95 },
+      // side table with the small terminal
+      { minX: 2.55, maxX: 3.15, minZ: -1.35, maxZ: -0.75 },
+      // plant in the back-left corner
+      { minX: -3.4, maxX: -2.7, minZ: -2.8, maxZ: -2.1 },
+      // floor lamp on the left wall, beanbag in the front-right corner
+      { minX: -3.4, maxX: -2.85, minZ: -1.6, maxZ: -1.1 },
+      { minX: 1.85, maxX: 2.75, minZ: 1.3, maxZ: 2.1 },
+    ],
+    objects: [
+      {
+        id: `${theme}-wall`,
+        label: `${content.room} projects`,
+        hint: `See the ${content.title.toLowerCase()} work`,
+        overlay: 'theme',
+        position: [-0.95, 1.6, -2.85],
+        size: [3.1, 1.62, 0.16],
+        interactionDistance: 1.7,
+        markerPosition: [-0.95, 0.02, -2.35],
+      },
+      {
+        id: `${theme}-centerpiece`,
+        label: look.centerpiece,
+        hint: `Open the ${content.room} stack`,
+        overlay: 'theme',
+        position: [2.0, 0.9, -1.6],
+        size: [1.5, 1.8, 1.2],
+        interactionDistance: 1.45,
+        markerPosition: [1.6, 0.02, -0.55],
+      },
+    ],
+    doors: [
+      {
+        id: `${theme}-door-to-main`,
+        label: 'Developer Room',
+        hint: 'Back to the Developer Room',
+        kind: 'door',
+        position: [-3.6, 0.95, 0.15],
+        size: [0.2, 1.8, 0.7],
+        targetRoom: 'main',
+        interactionDistance: 1.4,
+        markerPosition: [-3.3, 0.02, 0.15],
+      },
+    ],
+  };
+}
 
 export const rooms: Record<RoomId, RoomDefinition> = {
   main: {
@@ -167,10 +243,11 @@ export const rooms: Record<RoomId, RoomDefinition> = {
     ],
     doors: [
       {
-        id: 'door-to-archive',
-        label: 'Archive Room',
-        hint: 'Enter the Archive Room',
+        id: 'door-to-hallway',
+        label: 'Hallway',
+        hint: 'Choose a room to visit',
         kind: 'door',
+        picker: true,
         position: [-4.35, 0.95, -1.25],
         size: [0.2, 1.8, 0.7],
         targetRoom: 'archive',
@@ -256,6 +333,11 @@ export const rooms: Record<RoomId, RoomDefinition> = {
       },
     ],
   },
+  backend: themedRoom('backend'),
+  fullstack: themedRoom('fullstack'),
+  systems: themedRoom('systems'),
+  ai: themedRoom('ai'),
+  data: themedRoom('data'),
 };
 
 export function getRoomSpawnPoint(roomId: RoomId): [number, number, number] {

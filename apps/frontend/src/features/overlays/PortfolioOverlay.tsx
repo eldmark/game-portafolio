@@ -1,15 +1,15 @@
 'use client';
 
-import type { FormEvent, ReactNode } from 'react';
+import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Target, Trophy, X } from 'lucide-react';
-import type { Experience, Project, Skill } from '@portfolio/shared';
+import { portfolioProjects, portfolioThemes, type Experience, type Project, type RoomTheme, type Skill } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
 import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
-import { usePortfolioStore, type OverlayType } from '@/lib/store';
+import { usePortfolioStore, type OverlayType, type RoomId } from '@/lib/store';
 
 const PokemonOverlay = lazy(() => import('@/features/pokemon/PokemonOverlay'));
 
@@ -510,6 +510,86 @@ function ProjectsOverlay(props: PortfolioOverlayProps) {
   );
 }
 
+const projectThemes = new Map(portfolioProjects.map((project) => [project.slug, project.themes]));
+
+function projectsForTheme(projects: Project[], theme: RoomTheme) {
+  return projects.filter((project) => projectThemes.get(project.slug)?.includes(theme));
+}
+
+function RoomsOverlay({ projects }: { projects: Project[] }) {
+  const setRoom = usePortfolioStore((state) => state.setRoom);
+  const go = (room: RoomId) => setRoom(room);
+
+  return (
+    <OverlayShell className="rooms-panel" title="Hallway" wide>
+      <p className="rooms-intro">
+        Each room follows one version of my CV. Pick the one closest to the role you are hiring for.
+      </p>
+      <div className="rooms-grid">
+        {portfolioThemes.map((theme) => (
+          <button
+            className="room-card"
+            key={theme.id}
+            onClick={() => go(theme.id)}
+            style={{ '--room-accent': theme.accent } as CSSProperties}
+            type="button"
+          >
+            <span className="room-card-kicker">{theme.room}</span>
+            <strong>{theme.title}</strong>
+            <span>{theme.tagline}</span>
+            <span className="room-card-meta">
+              {projectsForTheme(projects, theme.id).length} projects <ArrowRight size={14} />
+            </span>
+          </button>
+        ))}
+        <button
+          className="room-card room-card-archive"
+          onClick={() => go('archive')}
+          style={{ '--room-accent': '#B0FFFE' } as CSSProperties}
+          type="button"
+        >
+          <span className="room-card-kicker">Archive Room</span>
+          <strong>Goals, trophies and notes</strong>
+          <span>Vision board, trophy shelf, blog and the dev activity feed</span>
+          <span className="room-card-meta">
+            Enter <ArrowRight size={14} />
+          </span>
+        </button>
+      </div>
+    </OverlayShell>
+  );
+}
+
+function ThemeOverlay(props: PortfolioOverlayProps) {
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  const theme = portfolioThemes.find((item) => item.id === currentRoomId);
+  if (!theme) return <ProjectsOverlay {...props} />;
+  const projects = projectsForTheme(props.projects, theme.id);
+
+  return (
+    <OverlayShell className="project-board-panel theme-panel" title={theme.room} wide>
+      <header className="theme-panel-head" style={{ '--room-accent': theme.accent } as CSSProperties}>
+        <p className="card-kicker">{theme.title}</p>
+        <p>{theme.tagline}</p>
+        <dl className="theme-skills">
+          {theme.skills.map((line) => (
+            <div key={line.label}>
+              <dt>{line.label}</dt>
+              <dd>{line.items.join(' · ')}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+      <DataNotice {...props} />
+      <div className="project-grid project-board-grid">
+        {projects.map((project) => (
+          <ProjectBoardCard key={project.id} project={project} />
+        ))}
+      </div>
+    </OverlayShell>
+  );
+}
+
 function MailboxOverlay() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -848,6 +928,8 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
     trophies: <TrophiesOverlay />,
     posts: <PostsOverlay />,
     devlog: <DevlogOverlay />,
+    rooms: <RoomsOverlay projects={props.projects} />,
+    theme: <ThemeOverlay {...props} />,
     switch: (
       <Suspense fallback={<OverlayShell title="Interview Battle" wide><p>Loading battle…</p></OverlayShell>}>
         <PokemonOverlay />

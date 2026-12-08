@@ -11,7 +11,7 @@ import { Block, ImagePlane, seeded, useCanvasTexture } from './shared';
 
 /* ───────────────────────────── canvas paintings ───────────────────────────── */
 
-function paintCodeScreen(ctx: CanvasRenderingContext2D, w: number, h: number) {
+export function paintCodeScreen(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = '#0F1A24';
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#18283A';
@@ -39,7 +39,7 @@ function paintCodeScreen(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
-function paintTerminal(ctx: CanvasRenderingContext2D, w: number, h: number) {
+export function paintTerminal(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = '#0D1820';
   ctx.fillRect(0, 0, w, h);
   const rand = seeded(19);
@@ -642,7 +642,7 @@ export function Bed() {
   );
 }
 
-function PottedPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+export function PottedPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   const leaves = useMemo(() => {
     const rand = seeded(Math.round(position[0] * 100 + position[2] * 10));
     return Array.from({ length: 7 }, (_, i) => {
