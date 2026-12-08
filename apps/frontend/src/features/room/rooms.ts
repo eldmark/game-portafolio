@@ -111,9 +111,10 @@ function themedRoom(theme: RoomTheme): RoomDefinition {
     doors: [
       {
         id: `${theme}-door-to-main`,
-        label: 'Developer Room',
-        hint: 'Back to the Developer Room',
+        label: 'Hallway',
+        hint: 'Choose where to go next',
         kind: 'door',
+        picker: true,
         position: [-3.6, 0.95, 0.15],
         size: [0.2, 1.8, 0.7],
         targetRoom: 'main',
@@ -322,9 +323,10 @@ export const rooms: Record<RoomId, RoomDefinition> = {
     doors: [
       {
         id: 'door-to-main',
-        label: 'Developer Room',
-        hint: 'Back to the Developer Room',
+        label: 'Hallway',
+        hint: 'Choose where to go next',
         kind: 'door',
+        picker: true,
         position: [-3.6, 0.95, 0.15],
         size: [0.2, 1.8, 0.7],
         targetRoom: 'main',

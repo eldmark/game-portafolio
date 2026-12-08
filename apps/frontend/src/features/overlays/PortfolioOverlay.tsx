@@ -615,7 +615,33 @@ function projectsForTheme(projects: Project[], theme: RoomTheme) {
 
 function RoomsOverlay({ projects }: { projects: Project[] }) {
   const setRoom = usePortfolioStore((state) => state.setRoom);
-  const go = (room: RoomId) => setRoom(room);
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  const destinations: { id: RoomId; kicker: string; title: string; body: string; meta: string; accent: string }[] = [
+    {
+      id: 'main',
+      kicker: 'Developer Room',
+      title: 'Back to my room',
+      body: 'Desk, resume, mailbox and the posters of my best work',
+      meta: 'Go back',
+      accent: '#FFB55E',
+    },
+    ...portfolioThemes.map((theme) => ({
+      id: theme.id,
+      kicker: theme.room,
+      title: theme.title,
+      body: theme.tagline,
+      meta: `${projectsForTheme(projects, theme.id).length} projects`,
+      accent: theme.accent,
+    })),
+    {
+      id: 'archive',
+      kicker: 'Archive Room',
+      title: 'Goals, trophies and notes',
+      body: 'Vision board, trophy shelf, blog and the dev activity feed',
+      meta: 'Enter',
+      accent: '#B0FFFE',
+    },
+  ];
 
   return (
     <OverlayShell className="rooms-panel" title="Hallway" wide>
@@ -623,35 +649,33 @@ function RoomsOverlay({ projects }: { projects: Project[] }) {
         Each room follows one version of my CV. Pick the one closest to the role you are hiring for.
       </p>
       <div className="rooms-grid">
-        {portfolioThemes.map((theme) => (
-          <button
-            className="room-card"
-            key={theme.id}
-            onClick={() => go(theme.id)}
-            style={{ '--room-accent': theme.accent } as CSSProperties}
-            type="button"
-          >
-            <span className="room-card-kicker">{theme.room}</span>
-            <strong>{theme.title}</strong>
-            <span>{theme.tagline}</span>
-            <span className="room-card-meta">
-              {projectsForTheme(projects, theme.id).length} projects <ArrowRight size={14} />
-            </span>
-          </button>
-        ))}
-        <button
-          className="room-card room-card-archive"
-          onClick={() => go('archive')}
-          style={{ '--room-accent': '#B0FFFE' } as CSSProperties}
-          type="button"
-        >
-          <span className="room-card-kicker">Archive Room</span>
-          <strong>Goals, trophies and notes</strong>
-          <span>Vision board, trophy shelf, blog and the dev activity feed</span>
-          <span className="room-card-meta">
-            Enter <ArrowRight size={14} />
-          </span>
-        </button>
+        {destinations.map((room) => {
+          const here = room.id === currentRoomId;
+          return (
+            <button
+              aria-current={here ? 'location' : undefined}
+              className={`room-card ${room.id === 'archive' ? 'room-card-archive' : ''} ${here ? 'is-here' : ''}`.trim()}
+              disabled={here}
+              key={room.id}
+              onClick={() => setRoom(room.id)}
+              style={{ '--room-accent': room.accent } as CSSProperties}
+              type="button"
+            >
+              <span className="room-card-kicker">{room.kicker}</span>
+              <strong>{room.title}</strong>
+              <span>{room.body}</span>
+              <span className="room-card-meta">
+                {here ? (
+                  'You are here'
+                ) : (
+                  <>
+                    {room.meta} <ArrowRight size={14} />
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </OverlayShell>
   );
