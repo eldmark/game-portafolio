@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent } from 'react';
-import { setJoystickVector } from './Player';
+import { setJoystickVector } from './input';
 
 const RADIUS = 46; // px the knob can travel from the centre
 

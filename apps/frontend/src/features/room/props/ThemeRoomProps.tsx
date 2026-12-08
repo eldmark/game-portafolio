@@ -46,10 +46,10 @@ function paintProjectWall(theme: ThemeContent) {
     ctx.fillStyle = theme.accent;
     ctx.fillRect(0, 112, w, 6);
     ctx.fillStyle = theme.accent;
-    ctx.font = '600 26px "JetBrains Mono", monospace';
+    ctx.font = '600 26px "JetBrains Mono Variable", monospace';
     ctx.fillText(theme.room.toUpperCase(), 40, 48);
     ctx.fillStyle = room.paper;
-    ctx.font = '600 40px Fraunces, Georgia, serif';
+    ctx.font = '600 40px "Fraunces Variable", Georgia, serif';
     ctx.fillText(theme.title, 40, 94);
 
     const cols = 3;
@@ -66,13 +66,13 @@ function paintProjectWall(theme: ThemeContent) {
       ctx.fillStyle = theme.accent;
       ctx.fillRect(x, y, cardW, 8);
       ctx.fillStyle = room.ink;
-      ctx.font = '600 25px "Instrument Sans", Arial, sans-serif';
+      ctx.font = '600 25px "Instrument Sans Variable", Arial, sans-serif';
       wrap(ctx, project.title.split(/[—–]/)[0]?.trim() ?? project.title, x + 18, y + 46, cardW - 36, 29, 2);
       ctx.fillStyle = '#6B5F52';
-      ctx.font = '400 19px "Instrument Sans", Arial, sans-serif';
+      ctx.font = '400 19px "Instrument Sans Variable", Arial, sans-serif';
       wrap(ctx, project.highlight, x + 18, y + 112, cardW - 36, 24, 3);
       ctx.fillStyle = '#9A8B7A';
-      ctx.font = '500 16px "JetBrains Mono", monospace';
+      ctx.font = '500 16px "JetBrains Mono Variable", monospace';
       ctx.fillText(project.stack.slice(0, 3).join(' · '), x + 18, y + cardH - 18);
     });
   };

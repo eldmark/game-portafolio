@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture, Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { joystick, setJoystickVector } from './input';
 import { usePortfolioStore } from '@/lib/store';
 import { useCharacterStore } from '@/lib/character-store';
 import { rooms, type Collider } from './rooms';
@@ -105,14 +106,7 @@ function collidesAt(colliders: Collider[], x: number, z: number) {
 /*                             KEYBOARD CONTROLS                              */
 /* -------------------------------------------------------------------------- */
 
-/** Analog input from the touch joystick, each axis in [-1, 1]. */
-const joystick = { x: 0, z: 0 };
 const JOYSTICK_DEADZONE = 0.15;
-
-export function setJoystickVector(x: number, z: number) {
-  joystick.x = x;
-  joystick.z = z;
-}
 
 function useKeyboardControls() {
   useEffect(() => {

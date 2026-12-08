@@ -200,7 +200,16 @@ function EntryScreen() {
             <VinylMusicPlayer variant="entry" />
           </div>
           <figure className="entry-portrait" aria-label={`${aboutProfile.name} portrait`}>
-            <img alt={`${aboutProfile.name} portrait`} src="/assets/Me/yo.jpg" />
+            <img
+              alt={`${aboutProfile.name} portrait`}
+              decoding="async"
+              fetchPriority="high"
+              height={1013}
+              sizes="(max-width: 760px) 92vw, 380px"
+              src="/assets/Me/yo-760.webp"
+              srcSet="/assets/Me/yo-400.webp 400w, /assets/Me/yo-760.webp 760w"
+              width={760}
+            />
           </figure>
         </div>
         <LegalCard />
