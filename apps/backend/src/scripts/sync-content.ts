@@ -1,13 +1,14 @@
 // Non-destructive content update for a live database: upserts projects by slug,
-// experiences by company + role and skills by name, from the shared content module. Unlike the
-// seed, it never touches users, messages, visits, posts, goals or trophies.
+// experiences by company + role, skills by name and trophies by title, from the shared content
+// module. Unlike the seed, it never touches users, messages, visits, posts or goals, and --prune
+// never removes trophies (some are earned through goals in the admin).
 //
 //   npm run db:sync-content --workspace @portfolio/backend            # upsert only
 //   npm run db:sync-content --workspace @portfolio/backend -- --prune # also remove
 //                                                                      # rows not in content
-import { portfolioExperiences, portfolioProjects, portfolioSkills } from '@portfolio/shared';
+import { portfolioExperiences, portfolioProjects, portfolioSkills, portfolioTrophies } from '@portfolio/shared';
 import { prisma } from '../lib/prisma.js';
-import { toExperienceRow, toProjectRow, toSkillRow } from '../lib/content-rows.js';
+import { toExperienceRow, toProjectRow, toSkillRow, toTrophyRow } from '../lib/content-rows.js';
 
 async function main() {
   const prune = process.argv.includes('--prune');
@@ -36,6 +37,14 @@ async function main() {
     else await prisma.skill.create({ data: row });
   }
   console.log(`skills: upserted ${portfolioSkills.length}`);
+
+  for (const trophy of portfolioTrophies) {
+    const row = toTrophyRow(trophy);
+    const existing = await prisma.trophy.findFirst({ where: { title: row.title }, select: { id: true } });
+    if (existing) await prisma.trophy.update({ where: { id: existing.id }, data: row });
+    else await prisma.trophy.create({ data: row });
+  }
+  console.log(`trophies: upserted ${portfolioTrophies.length}`);
 
   if (prune) {
     const slugs = portfolioProjects.map((project) => project.slug);

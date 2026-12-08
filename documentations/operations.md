@@ -106,7 +106,7 @@ Migrations are applied with `prisma migrate deploy` (never `migrate dev`, which 
 
 ### Updating portfolio content in production
 
-Projects, experiences and skills live in one file, `packages/shared/src/content.ts`. The frontend uses it as offline fallback and the backend writes it to the database, so edit it there (not in the seed). After the new backend image is deployed, apply it to the live database without touching users, messages, visits, posts, goals or trophies:
+Projects, experiences, skills, trophies and the themed rooms live in one file, `packages/shared/src/content.ts`. The frontend uses it as offline fallback and the backend writes it to the database, so edit it there (not in the seed). After the new backend image is deployed, apply it to the live database without touching users, messages, visits, posts or goals:
 
 ```bash
 docker exec portfolio-backend npm run db:sync-content --workspace @portfolio/backend
@@ -114,7 +114,7 @@ docker exec portfolio-backend npm run db:sync-content --workspace @portfolio/bac
 docker exec portfolio-backend npm run db:sync-content --workspace @portfolio/backend -- --prune
 ```
 
-Projects are matched by `slug`, experiences by `company` + `role`, skills by `name`. Deleting a project cascades its media and detaches (does not delete) its posts.
+Projects are matched by `slug`, experiences by `company` + `role`, skills by `name`, trophies by `title` (trophies are never pruned). Deleting a project cascades its media and detaches (does not delete) its posts.
 
 ### Volume safety
 

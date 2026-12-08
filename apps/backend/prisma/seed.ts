@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { portfolioExperiences, portfolioProjects, portfolioSkills } from '@portfolio/shared';
-import { toExperienceRow, toProjectRow, toSkillRow } from '../src/lib/content-rows.js';
+import { portfolioExperiences, portfolioProjects, portfolioSkills, portfolioTrophies } from '@portfolio/shared';
+import { toExperienceRow, toProjectRow, toSkillRow, toTrophyRow } from '../src/lib/content-rows.js';
 
 declare const process: {
   env: Record<string, string | undefined>;
@@ -81,58 +81,12 @@ async function main() {
   /*                                  TROPHIES                                  */
   /* -------------------------------------------------------------------------- */
 
-  const deploymentTrophy = await prisma.trophy.create({
-    data: {
-      title: 'First Production Deployment',
-      description:
-        'Shipped the portfolio room to a live server with Docker + GitHub Actions.',
-      category: 'Infrastructure',
-      dateEarned: new Date('2026-06-01'),
-      icon: 'Rocket',
-      proofUrl: 'http://34.71.234.176.sslip.io/#/',
-    },
-  });
-
-  await prisma.trophy.createMany({
-    data: [
-      {
-        title: 'NASA Space Apps 2026 — team Quetzpaciales',
-        description:
-          'Shipped AgroFarm with a six-person team: I owned the ML side, including a maize-leaf disease classifier at 95.43% macro F1.',
-        category: 'Hackathon',
-        dateEarned: new Date('2026-11-15'),
-        icon: 'Rocket',
-        proofUrl: 'https://agrofarming.site',
-      },
-      {
-        title: 'Teaching Assistant x3',
-        description:
-          'TA at UVG for three courses: Algorithms & Data Structures and Microprocessor Programming (Jan–Jun 2026), then Object-Oriented Programming (Jun–Nov 2026).',
-        category: 'Academic',
-        dateEarned: new Date('2026-01-15'),
-        icon: 'GraduationCap',
-        proofUrl: null,
-      },
-      {
-        title: 'Built a Lisp Interpreter from Scratch',
-        description:
-          'Lexer, parser, AST evaluation, and lexical scoping implemented in Java with no frameworks.',
-        category: 'Technical',
-        dateEarned: new Date('2025-04-20'),
-        icon: 'Braces',
-        proofUrl: 'https://github.com/eldmark/Proyect-Lisp-interpeter.git',
-      },
-      {
-        title: 'First Paid Client Project',
-        description:
-          'Delivered a Node.js + TypeScript backend with Jest tests and Docker deployment for a freelance client.',
-        category: 'Career',
-        dateEarned: new Date('2025-05-01'),
-        icon: 'Briefcase',
-        proofUrl: null,
-      },
-    ],
-  });
+  const trophyIds = new Map<string, string>();
+  for (const trophy of portfolioTrophies) {
+    const row = await prisma.trophy.create({ data: toTrophyRow(trophy) });
+    trophyIds.set(trophy.id, row.id);
+  }
+  const deploymentTrophy = { id: trophyIds.get('trophy-first-deploy') ?? null };
 
   /* -------------------------------------------------------------------------- */
   /*                                    GOALS                                   */

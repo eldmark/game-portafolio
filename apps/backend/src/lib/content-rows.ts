@@ -1,4 +1,4 @@
-import type { Experience, Skill, portfolioProjects } from '@portfolio/shared';
+import type { Experience, Skill, Trophy, portfolioProjects } from '@portfolio/shared';
 
 type ProjectContent = (typeof portfolioProjects)[number];
 
@@ -9,7 +9,7 @@ type ProjectContent = (typeof portfolioProjects)[number];
 const ORDER_BASE = Date.parse('2026-12-01T00:00:00.000Z');
 
 export function toProjectRow(
-  { id: _id, year: _year, highlight: _highlight, ...project }: ProjectContent,
+  { id: _id, year: _year, highlight: _highlight, themes: _themes, ...project }: ProjectContent,
   index = 0,
 ) {
   return {
@@ -32,4 +32,13 @@ export function toExperienceRow({ id: _id, ...experience }: Experience) {
 
 export function toSkillRow({ id: _id, ...skill }: Skill) {
   return { ...skill, icon: skill.icon ?? null };
+}
+
+export function toTrophyRow({ id: _id, ...trophy }: Trophy) {
+  return {
+    ...trophy,
+    icon: trophy.icon ?? null,
+    proofUrl: trophy.proofUrl ?? null,
+    dateEarned: new Date(trophy.dateEarned),
+  };
 }

@@ -1,8 +1,8 @@
-import { portfolioExperiences, portfolioProjects, portfolioSkills } from '@portfolio/shared';
+import { portfolioExperiences, portfolioProjects, portfolioSkills, portfolioTrophies } from '@portfolio/shared';
 import type { DevlogEntry, Experience, Goal, Post, Project, Skill, Trophy } from '@portfolio/shared';
 
 export const fallbackProjects: Project[] = portfolioProjects.map(
-  ({ year: _year, highlight: _highlight, ...project }) => ({ ...project, media: [] }),
+  ({ year: _year, highlight: _highlight, themes: _themes, ...project }) => ({ ...project, media: [] }),
 );
 
 export const fallbackSkills: Skill[] = portfolioSkills;
@@ -47,58 +47,7 @@ export const futureIdeas = [
   'Contributing to open-source projects in the Node.js ecosystem.',
 ];
 
-export const fallbackTrophies: Trophy[] = [
-  {
-    id: 'trophy-space-apps-2026',
-    title: 'NASA Space Apps 2026 — team Quetzpaciales',
-    description:
-      'Shipped AgroFarm with a six-person team: I owned the ML side, including a maize-leaf disease classifier at 95.43% macro F1.',
-    icon: 'Rocket',
-    category: 'Hackathon',
-    dateEarned: '2026-11-15T00:00:00.000Z',
-    proofUrl: 'https://agrofarming.site',
-  },
-  {
-    id: 'trophy-first-deploy',
-    title: 'First Production Deployment',
-    description:
-      'Shipped the interactive portfolio room to a live server with Docker and GitHub Actions.',
-    icon: 'Rocket',
-    category: 'Infrastructure',
-    dateEarned: '2026-06-01T00:00:00.000Z',
-    proofUrl: 'http://34.71.234.176.sslip.io/#/',
-  },
-  {
-    id: 'trophy-teaching-assistant',
-    title: 'Teaching Assistant x3',
-    description:
-      'TA at UVG for three courses: Algorithms & Data Structures and Microprocessor Programming (Jan–Jun 2026), then Object-Oriented Programming (Jun–Nov 2026).',
-    icon: 'GraduationCap',
-    category: 'Academic',
-    dateEarned: '2026-01-15T00:00:00.000Z',
-    proofUrl: null,
-  },
-  {
-    id: 'trophy-first-freelance',
-    title: 'First Freelance Contract Delivered',
-    description:
-      'Delivered a production backend with REST APIs, PostgreSQL, and Dockerized deployment for a freelance client.',
-    icon: 'Briefcase',
-    category: 'Career',
-    dateEarned: '2025-05-01T00:00:00.000Z',
-    proofUrl: null,
-  },
-  {
-    id: 'trophy-lisp-interpreter',
-    title: 'Built a Working Lisp Interpreter',
-    description:
-      'Implemented a custom Lisp interpreter in Java with lexer, parser, and recursive evaluation engine.',
-    icon: 'Code',
-    category: 'Technical',
-    dateEarned: '2025-11-20T00:00:00.000Z',
-    proofUrl: 'https://github.com/eldmark/Proyect-Lisp-interpeter',
-  },
-];
+export const fallbackTrophies: Trophy[] = portfolioTrophies;
 
 export const fallbackGoals: Goal[] = [
   {

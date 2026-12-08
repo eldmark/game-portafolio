@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { portfolioExperiences, portfolioProjects } from '@portfolio/shared';
+import { portfolioExperiences, portfolioProjects, portfolioThemes, portfolioTrophies } from '@portfolio/shared';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -31,4 +31,21 @@ test('experiences have a valid start before their end', () => {
     assert.ok(!Number.isNaN(start), experience.id);
     if (experience.endDate) assert.ok(Date.parse(experience.endDate) > start, experience.id);
   }
+});
+
+test('every project lives in at least one themed room, and every room has projects', () => {
+  const themeIds = new Set(portfolioThemes.map((theme) => theme.id));
+  for (const project of portfolioProjects) {
+    assert.ok(project.themes.length > 0, `${project.slug} has no room`);
+    for (const theme of project.themes) assert.ok(themeIds.has(theme), `${project.slug}: ${theme}`);
+  }
+  for (const theme of portfolioThemes) {
+    const count = portfolioProjects.filter((project) => project.themes.includes(theme.id)).length;
+    assert.ok(count >= 3, `${theme.id} has ${count} projects`);
+  }
+});
+
+test('trophy titles are unique (the content sync matches on them)', () => {
+  const titles = portfolioTrophies.map((trophy) => trophy.title);
+  assert.equal(new Set(titles).size, titles.length);
 });
