@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { useDayPhase, type DayPhase } from '@/lib/time-of-day';
 import { usePortfolioStore, type RoomId } from '@/lib/store';
 import { Player } from './Player';
 import { rooms, type DoorObject, type RoomDefinition } from './rooms';
@@ -15,6 +16,15 @@ import { room as palette } from './props/palette';
 import { Block } from './props/shared';
 
 /** Glowing ring on the floor that marks where to stand to interact. */
+
+/** The room's fill light follows the visitor's clock, next to what the window shows. */
+const dayFill: Record<DayPhase, { sky: string; hemisphere: number; ambient: number }> = {
+  midday: { sky: '#BFD6F2', hemisphere: 1.05, ambient: 0.3 },
+  sunset: { sky: '#E3A98C', hemisphere: 0.9, ambient: 0.22 },
+  dusk: { sky: '#9C8FC4', hemisphere: 0.8, ambient: 0.18 },
+  night: { sky: palette.slate, hemisphere: 0.75, ambient: 0.18 },
+};
+
 function FloorMarker({
   position,
   active,
@@ -235,14 +245,15 @@ export function RoomScene({
 }) {
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
   const room = rooms[roomId];
+  const daylight = dayFill[useDayPhase()];
 
   return (
     <>
       <color args={[room.background]} attach="background" />
       <fog args={[room.fog.color, room.fog.near, room.fog.far]} attach="fog" />
       {/* cool sky fill from above, warm bounce from the floor */}
-      <hemisphereLight args={[palette.slate, palette.umber, 0.75]} />
-      <ambientLight intensity={0.18} />
+      <hemisphereLight args={[daylight.sky, palette.umber, daylight.hemisphere]} />
+      <ambientLight intensity={daylight.ambient} />
       <directionalLight
         castShadow={enableShadows}
         color="#FFE6C7"

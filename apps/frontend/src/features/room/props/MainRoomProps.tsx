@@ -1,8 +1,10 @@
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { room } from './palette';
 import { DecorLight } from './quality';
+import { paintSky } from './sky';
+import { useDayPhase, windowLight } from '@/lib/time-of-day';
 import { Block, ImagePlane, seeded, useCanvasTexture } from './shared';
 
 // World layout (see rooms.ts): side walls at x = ±4.5, back wall at z = -3.65,
@@ -51,44 +53,6 @@ export function paintTerminal(ctx: CanvasRenderingContext2D, w: number, h: numbe
     ctx.fillRect(24, y, 20 + rand() * (w - 60), 6);
     ctx.globalAlpha = 1;
   }
-}
-
-function paintNightSky(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, '#0E1424');
-  gradient.addColorStop(0.65, '#22355F');
-  gradient.addColorStop(1, room.cobalt);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, w, h);
-  const rand = seeded(42);
-  for (let i = 0; i < 70; i += 1) {
-    const size = rand() > 0.9 ? 2.4 : 1.2;
-    ctx.fillStyle = rand() > 0.85 ? room.amber : room.ice;
-    ctx.globalAlpha = 0.5 + rand() * 0.5;
-    ctx.fillRect(rand() * w, rand() * h * 0.75, size, size);
-  }
-  ctx.globalAlpha = 1;
-  // crescent moon
-  ctx.fillStyle = '#FFF1D6';
-  ctx.beginPath();
-  ctx.arc(w * 0.72, h * 0.26, 18, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#16203A';
-  ctx.beginPath();
-  ctx.arc(w * 0.72 + 8, h * 0.26 - 5, 16, 0, Math.PI * 2);
-  ctx.fill();
-  // distant volcano silhouettes, a nod to Guatemala
-  ctx.fillStyle = '#121A2E';
-  ctx.beginPath();
-  ctx.moveTo(0, h);
-  ctx.lineTo(0, h * 0.86);
-  ctx.lineTo(w * 0.22, h * 0.66);
-  ctx.lineTo(w * 0.4, h * 0.84);
-  ctx.lineTo(w * 0.62, h * 0.6);
-  ctx.lineTo(w * 0.86, h * 0.82);
-  ctx.lineTo(w, h * 0.78);
-  ctx.lineTo(w, h);
-  ctx.fill();
 }
 
 /* ───────────────────────────────── shell ─────────────────────────────────── */
@@ -346,7 +310,10 @@ function HomeServer() {
 /* ─────────────────────────── window + telescope ──────────────────────────── */
 
 export function NightWindow() {
-  const sky = useCanvasTexture(256, 220, paintNightSky);
+  const phase = useDayPhase();
+  const paint = useCallback((ctx: CanvasRenderingContext2D, w: number, h: number) => paintSky(ctx, w, h, phase), [phase]);
+  const sky = useCanvasTexture(256, 220, paint, phase);
+  const light = windowLight[phase];
   return (
     <group position={[3.72, 1.78, -3.56]}>
       <Block color={room.sandLight} radius={0.03} size={[1.22, 1.1, 0.08]} />
@@ -370,8 +337,8 @@ export function NightWindow() {
         <sphereGeometry args={[0.065, 12, 10]} />
         <meshStandardMaterial color={room.plantLeaf} roughness={0.9} />
       </mesh>
-      {/* moonlight spilling in */}
-      <DecorLight color="#8DB2F0" distance={5} intensity={1.1} position={[0, -0.1, 0.7]} />
+      {/* daylight, sunset or moonlight spilling in, from the visitor's own clock */}
+      <DecorLight color={light.color} distance={5} intensity={light.intensity} position={[0, -0.1, 0.7]} />
     </group>
   );
 }
