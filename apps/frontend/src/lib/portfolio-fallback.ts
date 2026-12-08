@@ -2,7 +2,7 @@ import { portfolioExperiences, portfolioProjects, portfolioSkills, portfolioTrop
 import type { DevlogEntry, Experience, Goal, Post, Project, Skill, Trophy } from '@portfolio/shared';
 
 export const fallbackProjects: Project[] = portfolioProjects.map(
-  ({ year: _year, highlight: _highlight, themes: _themes, ...project }) => ({ ...project, media: [] }),
+  ({ year: _year, highlight: _highlight, themes: _themes, demoUrl: _demoUrl, gallery: _gallery, ...project }) => ({ ...project, media: [] }),
 );
 
 export const fallbackSkills: Skill[] = portfolioSkills;

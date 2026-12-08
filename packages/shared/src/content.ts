@@ -12,6 +12,10 @@ export type ProjectContent = Omit<Project, 'media'> & {
   highlight: string;
   /** Rooms this project is shown in; the first one is its home room. */
   themes: RoomTheme[];
+  /** Full demo video hosted elsewhere (YouTube), linked from the card. */
+  demoUrl?: string;
+  /** Extra screenshots shown in the expanded card, after the thumbnail. */
+  gallery?: { src: string; alt: string }[];
 };
 
 export type ThemeContent = {
@@ -161,7 +165,9 @@ export const portfolioProjects: ProjectContent[] = [
     githubUrl: 'https://github.com/eldmark/galaxy',
     liveUrl: null,
     thumbnail: '/assets/projects/galaxy.webp',
-    gifDemo: null,
+    gifDemo: '/assets/demos/galaxy.webm',
+    demoUrl: 'https://youtu.be/rw9yCg45SD4',
+    gallery: [{ src: '/assets/demos/posters/galaxy.webp', alt: 'Approaching Fornax, a lava planet, on autopilot' }],
     featured: true,
   },
   {
@@ -187,6 +193,11 @@ export const portfolioProjects: ProjectContent[] = [
     liveUrl: null,
     thumbnail: '/assets/projects/violethat.webp',
     gifDemo: null,
+    demoUrl: 'https://youtu.be/6PK_r0pvREs',
+    gallery: [
+      { src: '/assets/projects/violethat-title.webp', alt: 'VioletHat title screen: infiltration protocol, file 3' },
+      { src: '/assets/projects/violethat-guardian.webp', alt: 'A guardian enemy in a textured corridor' },
+    ],
     featured: true,
   },
   {
@@ -296,15 +307,22 @@ export const portfolioProjects: ProjectContent[] = [
     title: 'SkyBlock — multithreaded raytracer',
     highlight: '92.94 → 18.01 ms per frame · 8.11× on 16 threads',
     description:
-      'A CPU raytracer in Rust; the biggest win came from skipping shadow rays on faces that point away from the light.',
-    architecture: 'Per-pixel ray casting split across threads; 900×600 on 8 physical cores.',
-    challenges: ['Shadow-ray culling', 'Thread scaling measurement'],
-    stack: ['Rust'],
+      'A Minecraft-style floating-island diorama rendered entirely on the CPU, with a day and night cycle. The biggest win came from skipping shadow rays on faces that point away from the light.',
+    architecture:
+      'Hand-written engine: vector math, a PNG/DEFLATE codec for textures, Perlin/fBm noise, voxel DDA traversal and a multithreaded tile scheduler; 900×600 on 8 physical cores.',
+    challenges: ['Shadow-ray culling', 'Voxel DDA traversal', 'Thread scaling measurement'],
+    stack: ['Rust', 'Raytracing', 'Multithreading'],
     stackReasoning: 'Rust makes per-thread work safe without locks on the frame buffer.',
-    githubUrl: null,
+    githubUrl: 'https://github.com/eldmark/minecraft_skyblock',
     liveUrl: null,
-    thumbnail: null,
+    thumbnail: '/assets/projects/skyblock-gate.webp',
     gifDemo: null,
+    demoUrl: 'https://youtu.be/bf6qNXO35Dc',
+    gallery: [
+      { src: '/assets/projects/skyblock-overview.webp', alt: 'The three floating islands at midday' },
+      { src: '/assets/projects/skyblock-dragon.webp', alt: 'The dragon head on top of the castle' },
+      { src: '/assets/projects/skyblock-night.webp', alt: 'The same diorama at midnight, lit by torches' },
+    ],
     featured: false,
   },
   {

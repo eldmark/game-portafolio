@@ -9,7 +9,7 @@ type ProjectContent = (typeof portfolioProjects)[number];
 const ORDER_BASE = Date.parse('2026-12-01T00:00:00.000Z');
 
 export function toProjectRow(
-  { id: _id, year: _year, highlight: _highlight, themes: _themes, ...project }: ProjectContent,
+  { id: _id, year: _year, highlight: _highlight, themes: _themes, demoUrl: _demoUrl, gallery: _gallery, ...project }: ProjectContent,
   index = 0,
 ) {
   return {

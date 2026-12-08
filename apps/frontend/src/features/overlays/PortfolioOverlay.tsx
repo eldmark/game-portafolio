@@ -3,12 +3,13 @@
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Target, Trophy, X } from 'lucide-react';
+import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
 import { portfolioProjects, portfolioThemes, type Experience, type Project, type RoomTheme, type Skill } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
 import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
+import { TechChips, TechIcon } from '@/lib/tech-icons';
 import { usePortfolioStore, type OverlayType, type RoomId } from '@/lib/store';
 
 const PokemonOverlay = lazy(() => import('@/features/pokemon/PokemonOverlay'));
@@ -392,7 +393,7 @@ function ProjectCard({ project }: { project: Project }) {
             </section>
           </>
         ) : null}
-        <ChipList items={visibleStack} label={`${project.title} stack`} />
+        <TechChips items={visibleStack} label={`${project.title} stack`} />
         {!expanded && hiddenStackCount > 0 ? (
           <p className="card-more-hint">+{hiddenStackCount} more technologies available.</p>
         ) : null}
@@ -429,24 +430,128 @@ function ProjectCard({ project }: { project: Project }) {
   );
 }
 
+const projectExtras = new Map(portfolioProjects.map((project) => [project.slug, project]));
+const themeAccent = new Map(portfolioThemes.map((theme) => [theme.id, theme.accent]));
+
+type Slide = { kind: 'video' | 'image'; src: string; alt: string; poster?: string };
+
+function posterFor(video: string) {
+  const name = video.split('/').pop()?.replace(/\.(webm|mp4)$/i, '');
+  return name ? `/assets/demos/posters/${name}.webp` : undefined;
+}
+
+function projectSlides(project: Project): Slide[] {
+  const slides: Slide[] = [];
+  const isVideo = project.gifDemo?.match(/\.(mp4|webm)$/i);
+  if (project.gifDemo && isVideo) {
+    slides.push({ kind: 'video', src: project.gifDemo, alt: `${project.title} demo`, poster: project.thumbnail ?? posterFor(project.gifDemo) });
+  }
+  if (project.thumbnail) slides.push({ kind: 'image', src: project.thumbnail, alt: project.title });
+  for (const item of projectExtras.get(project.slug)?.gallery ?? []) slides.push({ kind: 'image', ...item });
+  return slides;
+}
+
+function projectCover(project: Project) {
+  if (project.thumbnail) return project.thumbnail;
+  if (project.gifDemo?.match(/\.(mp4|webm)$/i)) return posterFor(project.gifDemo);
+  return undefined;
+}
+
+function ProjectCover({ project }: { project: Project }) {
+  const cover = projectCover(project);
+  const extras = projectExtras.get(project.slug);
+  const accent = themeAccent.get(extras?.themes[0] ?? 'fullstack') ?? '#FFB55E';
+  const hasVideo = Boolean(project.gifDemo?.match(/\.(mp4|webm)$/i));
+
+  if (cover) {
+    return (
+      <div className="project-cover">
+        <img alt="" decoding="async" loading="lazy" src={cover} />
+        {hasVideo || extras?.demoUrl ? (
+          <span className="project-cover-badge">
+            <Play size={12} /> Demo
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+  // no screenshot: a cover made from the stack itself
+  return (
+    <div aria-hidden="true" className="project-cover project-cover-generated" style={{ '--cover-accent': accent } as CSSProperties}>
+      {project.stack.slice(0, 3).map((tech, index) => (
+        <span className={`project-cover-mark mark-${index}`} key={tech}>
+          <TechIcon name={tech} size={index === 0 ? 46 : 30} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function ProjectMediaViewer({ project }: { project: Project }) {
+  const slides = useMemo(() => projectSlides(project), [project]);
+  const [index, setIndex] = useState(0);
+  const demoUrl = projectExtras.get(project.slug)?.demoUrl;
+  const current = slides[index];
+  if (!current && !demoUrl) return null;
+
+  return (
+    <section className="project-media" aria-label={`${project.title} media`}>
+      {current ? (
+        <div className="project-media-stage">
+          {current.kind === 'video' ? (
+            <video autoPlay controls loop muted playsInline poster={current.poster} preload="metadata" src={current.src} />
+          ) : (
+            <img alt={current.alt} decoding="async" src={current.src} />
+          )}
+        </div>
+      ) : null}
+      {slides.length > 1 ? (
+        <div className="project-media-strip" role="group" aria-label="Choose media">
+          {slides.map((slide, slideIndex) => (
+            <button
+              aria-label={slide.kind === 'video' ? 'Play the demo clip' : slide.alt}
+              aria-pressed={slideIndex === index}
+              key={slide.src}
+              onClick={() => setIndex(slideIndex)}
+              type="button"
+            >
+              <img alt="" loading="lazy" src={slide.kind === 'video' ? (slide.poster ?? '') : slide.src} />
+              {slide.kind === 'video' ? <Play className="project-media-play" size={14} /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {demoUrl ? (
+        <a className="project-media-link" href={demoUrl} rel="noreferrer" target="_blank">
+          <Play size={14} /> Watch the full demo on YouTube <ExternalLink size={13} />
+        </a>
+      ) : null}
+    </section>
+  );
+}
+
 function ProjectBoardCard({ project }: { project: Project }) {
   const [expanded, setExpanded] = useState(false);
   const contentId = `project-board-card-${project.id}`;
+  const extras = projectExtras.get(project.slug);
 
   return (
     <article
       className={`project-card board-project-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}
     >
-      {expanded ? <ProjectPreview project={project} /> : null}
+      {expanded ? <ProjectMediaViewer project={project} /> : <ProjectCover project={project} />}
       <div className="project-card-body" id={contentId}>
         <div className="card-heading">
           <div>
-            <p className="card-kicker">{project.featured ? 'Featured Case' : 'Project'}</p>
+            <p className="card-kicker">
+              {extras?.year ?? ''}
+              {extras?.highlight ? ` · ${extras.highlight}` : ''}
+            </p>
             <h3>{project.title}</h3>
           </div>
-          {expanded ? <span>{project.stack[0] ?? 'Full stack'}</span> : null}
         </div>
         <p className="project-card-summary">{project.description}</p>
+        <TechChips items={project.stack} label={`${project.title} stack`} limit={expanded ? undefined : 5} />
         {expanded ? (
           <>
             <section className="project-card-section">
@@ -461,14 +566,6 @@ function ProjectBoardCard({ project }: { project: Project }) {
               <h4>Stack Reasoning</h4>
               <p>{project.stackReasoning}</p>
             </section>
-            <ChipList items={project.stack} label={`${project.title} stack`} />
-            {project.liveUrl ? (
-              <div className="link-row project-card-actions">
-                <a href={project.liveUrl} rel="noreferrer" target="_blank">
-                  <ExternalLink size={16} /> Live
-                </a>
-              </div>
-            ) : null}
           </>
         ) : null}
         <div className="project-card-cta-row">
@@ -482,13 +579,13 @@ function ProjectBoardCard({ project }: { project: Project }) {
             {expanded ? 'Show less' : 'Know more'}
           </button>
           {project.githubUrl ? (
-            <a
-              className="card-toggle card-toggle-link"
-              href={project.githubUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
+            <a className="card-toggle card-toggle-link" href={project.githubUrl} rel="noreferrer" target="_blank">
               <Github size={16} /> GitHub
+            </a>
+          ) : null}
+          {project.liveUrl ? (
+            <a className="card-toggle card-toggle-link" href={project.liveUrl} rel="noreferrer" target="_blank">
+              <ExternalLink size={16} /> Live
             </a>
           ) : null}
         </div>
@@ -571,14 +668,19 @@ function ThemeOverlay(props: PortfolioOverlayProps) {
       <header className="theme-panel-head" style={{ '--room-accent': theme.accent } as CSSProperties}>
         <p className="card-kicker">{theme.title}</p>
         <p>{theme.tagline}</p>
-        <dl className="theme-skills">
-          {theme.skills.map((line) => (
-            <div key={line.label}>
-              <dt>{line.label}</dt>
-              <dd>{line.items.join(' · ')}</dd>
-            </div>
-          ))}
-        </dl>
+        <details className="theme-skills-toggle" open={typeof window === 'undefined' || window.matchMedia('(min-width: 761px)').matches}>
+          <summary>Skills from this CV</summary>
+          <dl className="theme-skills">
+            {theme.skills.map((line) => (
+              <div key={line.label}>
+                <dt>{line.label}</dt>
+                <dd>
+                  <TechChips items={line.items} label={line.label} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       </header>
       <DataNotice {...props} />
       <div className="project-grid project-board-grid">
