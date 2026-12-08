@@ -1,4 +1,4 @@
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/backend/package.json apps/backend/package.json
@@ -6,7 +6,7 @@ COPY apps/frontend/package.json apps/frontend/package.json
 COPY packages/shared/package.json packages/shared/package.json
 RUN npm ci
 
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json ./package.json
@@ -18,7 +18,7 @@ ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build --workspace @portfolio/shared
 RUN npm run build --workspace @portfolio/frontend
 
-FROM node:20-alpine AS development
+FROM node:24-alpine AS development
 WORKDIR /app
 ENV NODE_ENV=development
 COPY --from=deps /app/node_modules ./node_modules
@@ -29,7 +29,7 @@ COPY apps/frontend ./apps/frontend
 EXPOSE 3001
 CMD ["npm", "run", "dev", "--workspace", "@portfolio/frontend", "--", "--host", "0.0.0.0", "--port", "3001"]
 
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.30-alpine AS runner
 COPY apps/frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/apps/frontend/dist /usr/share/nginx/html
 EXPOSE 80

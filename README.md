@@ -5,7 +5,7 @@ An interactive developer portfolio built as an explorable 3D room — walk aroun
 **Live:** <https://marcodiaz.me>
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Node](https://img.shields.io/badge/node-%3E%3D20.11-brightgreen)
+![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![CI](https://github.com/eldmark/game-portafolio/actions/workflows/deploy.yml/badge.svg)
 
@@ -119,7 +119,7 @@ Full breakdown — request pipeline, data model, frontend modules, and the reaso
 
 ### Prerequisites
 
-- Node.js `>= 20.11.0`
+- Node.js `>= 22.12.0` (the Docker images use Node 24 LTS)
 - npm `>= 10.2.0`
 - PostgreSQL (or Docker)
 
@@ -245,7 +245,6 @@ For private work, the portfolio still exposes what matters for evaluation: archi
 
 - Richer case studies and demo captures per project
 - Dark mode that preserves the current visual identity
-- Production seeding without a manual `tsx` install
 - Timeout handling around outbound Resend requests
 
 ---
