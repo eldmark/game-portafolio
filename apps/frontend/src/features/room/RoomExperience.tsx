@@ -29,9 +29,11 @@ import { usePortfolioStore } from '@/lib/store';
 import { getNearestObject, type RoomObject } from './room-objects';
 import { rooms, type DoorObject } from './rooms';
 import { VirtualJoystick } from './VirtualJoystick';
+import { shouldPlayIntro } from '@/features/intro/intro-gate';
 import { getMusicTrack, musicTracks, normalizeTrackIndex } from './music-tracks';
 
 const RoomStage = lazy(() => import('./RoomStage'));
+const MapIntro = lazy(() => import('@/features/intro/MapIntro'));
 const PortfolioOverlay = lazy(() =>
   import('@/features/overlays/PortfolioOverlay').then((module) => ({
     default: module.PortfolioOverlay,
@@ -402,6 +404,13 @@ export default function RoomExperience() {
   const sessionRef = useRef<string | null>(null);
   const startedAtRef = useRef<number>(Date.now());
   const recruiterModeRef = useRef(recruiterMode);
+  // map intro: plays once per session when walking in through "Enter Room"
+  const [intro, setIntro] = useState(false);
+  useEffect(() => {
+    if (!enteredRoom) return;
+    if (!recruiterMode && !usePortfolioStore.getState().activeOverlay && shouldPlayIntro()) setIntro(true);
+    // only the moment of entering matters
+  }, [enteredRoom]);
   const [hasMoved, setHasMoved] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [nearestObject, setNearestObject] = useState<RoomInteractable | null>(null);
@@ -510,6 +519,11 @@ export default function RoomExperience() {
             />
           </Suspense>
           <RoomTransitionFade roomId={currentRoomId} />
+          {intro ? (
+            <Suspense fallback={<div className="map-intro" />}>
+              <MapIntro onDone={() => setIntro(false)} />
+            </Suspense>
+          ) : null}
           <TutorialMascot
             hasInteracted={hasInteracted}
             hasMoved={hasMoved}
