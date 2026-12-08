@@ -524,6 +524,7 @@ export default function RoomExperience() {
             <RoomStage
               activeObjectId={nearestObject?.id ?? null}
               nearestHint={nearestObject?.hint ?? null}
+              paused={Boolean(activeOverlay)}
               roomId={currentRoomId}
             />
           </Suspense>
