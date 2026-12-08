@@ -1,43 +1,57 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Colors - Senior Portfolio Studio Palette */
-  --color-bg-base:        #F5F5F0;   /* light warm cream */
-  --color-bg-surface:     #EBEBE3;   /* soft shaded container */
-  --color-bg-elevated:    #E2E1D7;   /* grounded section layer */
-  --color-bg-overlay:     #FFFFFF;   /* modal / tooltip backdrop */
+  /* "Dusk Studio" palette — see DESIGN.md for roles and contrast */
+  --color-paper:      #F4EEE6;
+  --color-paper-2:    #EAE2D6;
+  --color-ink:        #2A2520;
+  --color-umber:      #554C41;
+  --color-sand:       #AA9278;
+  --color-amber:      #FFB55E;
+  --color-amber-ink:  #A8621A;
+  --color-cobalt:     #4776BF;
+  --color-cobalt-ink: #33589A;
+  --color-sage:       #78AAA9;
+  --color-sage-ink:   #3F6E6D;
+  --color-slate:      #788BAA;
+  --color-ice:        #B0FFFE;
+  --color-night:      #1B2130;
 
-  --color-horizon-deep:   #C85A3C;   /* terracotta rust */
-  --color-horizon-mid:    #E07A5F;   /* soft terracotta */
-  --color-horizon-warm:   #F4A261;   /* warm amber */
-  --color-horizon-glow:   #F7DFA5;   /* pale straw light */
-  --color-horizon-sky:    #FFFFFF;   /* breakout white */
+  /* Semantic tokens (names kept so existing components follow the new palette) */
+  --color-bg-base:        var(--color-paper);
+  --color-bg-surface:     var(--color-paper-2);
+  --color-bg-elevated:    #E1D7C9;
+  --color-bg-overlay:     #FBF8F3;
 
-  --color-text-primary:   #1A1A1A;   /* rich accent charcoal */
-  --color-text-secondary: #52525B;   /* muted graphite */
-  --color-text-muted:     #71717A;   /* soft label */
-  --color-text-inverse:   #FFFFFF;   /* text on dark surfaces */
+  --color-horizon-deep:   var(--color-amber-ink);
+  --color-horizon-mid:    #E59A4A;
+  --color-horizon-warm:   var(--color-amber);
+  --color-horizon-glow:   #FFE2BC;
+  --color-horizon-sky:    #FFFFFF;
 
-  --color-accent-primary: #C85A3C;   /* terracotta — CTAs, active states */
-  --color-accent-soft:    #E07A5F;   /* soft terracotta — secondary accent */
-  --color-accent-glow:    #F4A261;   /* warm glow — highlights, badges */
+  --color-text-primary:   var(--color-ink);
+  --color-text-secondary: var(--color-umber);
+  --color-text-muted:     #6B6156;
+  --color-text-inverse:   #FFFFFF;
 
-  --color-border-subtle:  rgba(26, 26, 26, 0.06);
-  --color-border-default: rgba(26, 26, 26, 0.12);
-  --color-border-strong:  rgba(26, 26, 26, 0.22);
+  --color-accent-primary: var(--color-amber-ink);
+  --color-accent-soft:    var(--color-cobalt-ink);
+  --color-accent-glow:    var(--color-amber);
 
-  --color-success:        #6DAF7A;
-  --color-error:          #D96B5B;
-  --color-tag-bg:         rgba(200, 90, 60, 0.10);
-  --color-tag-border:     rgba(200, 90, 60, 0.24);
+  --color-border-subtle:  rgba(85, 76, 65, 0.08);
+  --color-border-default: rgba(85, 76, 65, 0.16);
+  --color-border-strong:  rgba(85, 76, 65, 0.3);
 
-  /* Legacy Aliases (to prevent immediate breakage) */
+  --color-success:        var(--color-sage-ink);
+  --color-error:          #B4483B;
+  --color-tag-bg:         rgba(255, 181, 94, 0.22);
+  --color-tag-border:     rgba(168, 98, 26, 0.28);
+
+  /* Legacy aliases */
   --bg: var(--color-bg-base);
   --panel: var(--color-bg-surface);
   --panel-strong: var(--color-bg-elevated);
@@ -53,44 +67,34 @@
   --cream: var(--color-text-primary);
   --danger: var(--color-error);
   --success: var(--color-success);
-  --terminal: #1A1A1A;
-  --terminal-text: #9ee6a8;
+  --terminal: var(--color-night);
+  --terminal-text: var(--color-ice);
 
   /* Typography */
-  --font-display: 'DM Serif Display', Georgia, serif;
-  --font-body:    'DM Sans', system-ui, sans-serif;
-  --font-mono:    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body:    'Instrument Sans', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Spacing */
-  --space-half:   0.5rem;    /* 8px */
-  --space:        1rem;      /* 16px */
-  --space-2:      2rem;      /* 32px */
+  --space-half:   0.5rem;
+  --space:        1rem;
+  --space-2:      2rem;
 
   /* Radius */
   --radius-sm:   6px;
-  --radius-md:   12px;
-  --radius-lg:   20px;
+  --radius-md:   10px;
+  --radius-lg:   16px;
   --radius-full: 9999px;
 
-  /* Shadows */
-  --shadow-card:    0 10px 24px rgba(26,26,26,0.08), 0 0 0 1px var(--color-border-subtle);
-  --shadow-raised:  0 14px 34px rgba(26,26,26,0.12), 0 0 0 1px var(--color-border-default);
-  --shadow-glow:    0 0 20px rgba(200, 90, 60, 0.14);
-  --shadow-glow-sm: 0 0 8px  rgba(200, 90, 60, 0.10);
+  /* Shadows: only for floating layers */
+  --shadow-card:    0 0 0 1px var(--color-border-default);
+  --shadow-raised:  0 18px 40px rgba(27, 33, 48, 0.16), 0 0 0 1px var(--color-border-default);
+  --shadow-glow:    0 0 0 1px var(--color-border-default);
+  --shadow-glow-sm: none;
 
-  /* Gradients */
-  --gradient-sunset: linear-gradient(
-    135deg,
-    var(--color-horizon-deep) 0%,
-    var(--color-horizon-mid) 40%,
-    var(--color-horizon-warm) 75%,
-    var(--color-horizon-glow) 100%
-  );
-  --gradient-card-shine: linear-gradient(
-    135deg,
-    rgba(245, 201, 122, 0.06) 0%,
-    transparent 60%
-  );
+  /* The sunset gradient is retired: flat lamp-light amber */
+  --gradient-sunset: linear-gradient(var(--color-amber), var(--color-amber));
+  --gradient-card-shine: none;
 }
 
 * {
@@ -138,7 +142,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(200, 90, 60, 0.28);
+  outline: 2px solid var(--color-cobalt);
   outline-offset: 3px;
 }
 
@@ -154,8 +158,8 @@ code {
   padding: clamp(24px, 7vw, 88px);
   color: var(--text);
   background:
-    radial-gradient(circle at top right, rgba(200, 90, 60, 0.08) 0%, transparent 34%),
-    linear-gradient(135deg, rgba(245, 245, 240, 0.96), rgba(235, 235, 227, 0.96));
+    radial-gradient(circle at top right, rgba(196, 122, 44, 0.08) 0%, transparent 34%),
+    linear-gradient(135deg, rgba(244, 238, 230, 0.96), rgba(234, 226, 214, 0.96));
   background-position: center;
   background-size: cover;
 }
@@ -187,8 +191,7 @@ code {
   max-width: 800px;
 }
 
-.entry-copy h1,
-.recruiter-hero h1 {
+.entry-copy h1 {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(42px, 8vw, 88px);
@@ -197,8 +200,7 @@ code {
   letter-spacing: 0;
 }
 
-.entry-copy p,
-.recruiter-hero p {
+.entry-copy p {
   max-width: 680px;
   color: var(--muted);
   font-size: 17px;
@@ -220,7 +222,7 @@ code {
   position: absolute;
   inset: 18px -18px -18px 18px;
   z-index: 0;
-  border: 2px solid rgba(26, 26, 26, 0.18);
+  border: 2px solid rgba(42, 37, 32, 0.18);
   border-radius: 8px;
   content: "";
 }
@@ -231,7 +233,7 @@ code {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
-  border: 2px solid rgba(26, 26, 26, 0.12);
+  border: 2px solid rgba(42, 37, 32, 0.12);
   border-radius: 8px;
   object-fit: cover;
   object-position: center;
@@ -252,9 +254,7 @@ code {
 .entry-actions,
 .link-row,
 .dialogue-actions,
-.terms-modal-actions,
-.recruiter-hero-actions,
-.recruiter-contact-actions {
+.terms-modal-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -265,13 +265,10 @@ code {
 .icon-button,
 .recruiter-nav button,
 .recruiter-nav a,
-.recruiter-page-nav a,
 .world-prompt,
 .floating-contact,
-.mobile-controls button,
 .dialogue-actions button,
 .tab-row button,
-.filter-chip,
 .vinyl-controls button {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -296,15 +293,13 @@ code {
   background: var(--gradient-sunset);
   color: var(--cream);
   border-color: transparent;
-  box-shadow: 0 12px 28px rgba(200, 90, 60, 0.22);
+  box-shadow: 0 12px 28px rgba(196, 122, 44, 0.22);
 }
 
 .secondary-button:hover,
 .recruiter-nav button:hover,
 .recruiter-nav a:hover,
-.recruiter-page-nav a:hover,
 .tab-row button:hover,
-.filter-chip:hover,
 .vinyl-controls button:hover {
   border-color: var(--line-strong);
   background: var(--panel-strong);
@@ -324,9 +319,9 @@ code {
   gap: 14px;
   align-items: center;
   padding: clamp(8px, 2.5vw, 12px);
-  border: 1px solid rgba(26, 26, 26, 0.14);
+  border: 1px solid rgba(42, 37, 32, 0.14);
   border-radius: 8px;
-  background: rgba(26, 26, 26, 0.86);
+  background: rgba(42, 37, 32, 0.86);
   color: var(--color-text-inverse);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(14px);
@@ -402,7 +397,7 @@ code {
 .vinyl-track p:last-child {
   margin: 4px 0 0;
   overflow: hidden;
-  color: rgba(245, 245, 240, 0.72);
+  color: rgba(244, 238, 230, 0.72);
   font-size: 13px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -420,14 +415,14 @@ code {
   height: 36px;
   align-items: center;
   justify-content: center;
-  border-color: rgba(245, 245, 240, 0.18);
-  background: rgba(245, 245, 240, 0.1);
+  border-color: rgba(244, 238, 230, 0.18);
+  background: rgba(244, 238, 230, 0.1);
   color: var(--color-text-inverse);
 }
 
 .vinyl-controls button:hover {
-  border-color: rgba(245, 245, 240, 0.34);
-  background: rgba(245, 245, 240, 0.18);
+  border-color: rgba(244, 238, 230, 0.34);
+  background: rgba(244, 238, 230, 0.18);
 }
 
 @keyframes vinyl-spin {
@@ -484,7 +479,7 @@ code {
   padding: 8px;
   border: 2px solid var(--line-strong);
   border-radius: 8px;
-  background: rgba(245, 245, 240, 0.9);
+  background: rgba(244, 238, 230, 0.9);
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(14px);
   overflow-x: auto;
@@ -514,10 +509,8 @@ code {
 
 .recruiter-nav button,
 .recruiter-nav a,
-.recruiter-page-nav a,
 .tab-row button,
-.dialogue-actions button,
-.filter-chip {
+.dialogue-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -557,11 +550,7 @@ code {
 .mascot-dialogue p,
 .detail-card p,
 .project-card p,
-.recruiter-project-card p,
-.recruiter-skill-card p,
-.recruiter-proof-card p,
-.recruiter-stat-card p,
-.recruiter-contact-panel p {
+.recruiter-stat-card p {
   margin: 0;
   line-height: 1.6;
 }
@@ -619,43 +608,6 @@ code {
   bottom: 16px;
 }
 
-.mobile-controls {
-  position: fixed;
-  z-index: 15;
-  right: 16px;
-  bottom: 76px;
-  display: none;
-  grid-template-columns: repeat(3, 44px);
-  grid-template-areas:
-    ". up ."
-    "left down right";
-  gap: 8px;
-}
-
-.mobile-controls button {
-  width: 44px;
-  height: 44px;
-  font-size: 14px;
-  font-weight: 800;
-  box-shadow: var(--shadow-card);
-}
-
-.mobile-controls button[aria-label="Move up"] {
-  grid-area: up;
-}
-
-.mobile-controls button[aria-label="Move left"] {
-  grid-area: left;
-}
-
-.mobile-controls button[aria-label="Move down"] {
-  grid-area: down;
-}
-
-.mobile-controls button[aria-label="Move right"] {
-  grid-area: right;
-}
-
 .overlay-backdrop {
   position: fixed;
   z-index: 40;
@@ -684,7 +636,7 @@ code {
   border: 2px solid var(--line-strong);
   border-radius: 20px;
   background:
-    radial-gradient(circle at top right, rgba(200, 90, 60, 0.08), transparent 40%),
+    radial-gradient(circle at top right, rgba(196, 122, 44, 0.08), transparent 40%),
     var(--bg);
   box-shadow: 0 32px 90px rgba(0, 0, 0, 0.38);
 }
@@ -718,7 +670,7 @@ code {
   border: 2px solid var(--text);
   border-radius: 8px;
   background:
-    linear-gradient(135deg, rgba(200, 90, 60, 0.08), transparent 34%),
+    linear-gradient(135deg, rgba(196, 122, 44, 0.08), transparent 34%),
     var(--bg);
   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.34);
   scrollbar-width: thin;
@@ -799,28 +751,25 @@ code {
   color: var(--success);
 }
 
-.tab-row,
-.filter-chip-row {
+.tab-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 18px 0;
 }
 
-.tab-row button,
-.filter-chip {
+.tab-row button {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.tab-row button.active,
-.filter-chip.active {
+.tab-row button.active {
   background: var(--accent);
   color: #ffffff;
   border-color: var(--accent);
-  box-shadow: 0 10px 22px rgba(200, 90, 60, 0.22);
+  box-shadow: 0 10px 22px rgba(196, 122, 44, 0.22);
 }
 
 .grid-list,
@@ -861,9 +810,6 @@ code {
 
 .detail-card,
 .project-card,
-.recruiter-project-card,
-.recruiter-skill-card,
-.recruiter-proof-card,
 .recruiter-stat-card {
   position: relative;
   display: grid;
@@ -877,22 +823,20 @@ code {
   overflow: hidden;
 }
 
-.project-card.is-featured,
-.recruiter-project-card.is-featured {
-  border-color: rgba(200, 90, 60, 0.42);
+.project-card.is-featured {
+  border-color: rgba(196, 122, 44, 0.42);
   box-shadow:
     0 24px 48px rgba(38, 29, 22, 0.12),
-    0 0 0 1px rgba(200, 90, 60, 0.12),
-    0 0 32px rgba(200, 90, 60, 0.1);
+    0 0 0 1px rgba(196, 122, 44, 0.12),
+    0 0 32px rgba(196, 122, 44, 0.1);
   transform: translateY(-1px);
 }
 
-.project-card.is-featured::after,
-.recruiter-project-card.is-featured::after {
+.project-card.is-featured::after {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at top right, rgba(200, 90, 60, 0.16), transparent 42%),
+    radial-gradient(circle at top right, rgba(196, 122, 44, 0.16), transparent 42%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 22%);
   content: '';
   pointer-events: none;
@@ -900,9 +844,6 @@ code {
 
 .detail-card::before,
 .project-card::before,
-.recruiter-project-card::before,
-.recruiter-skill-card::before,
-.recruiter-proof-card::before,
 .recruiter-stat-card::before {
   position: absolute;
   top: 0;
@@ -914,9 +855,7 @@ code {
 }
 
 .detail-card h3,
-.project-card h3,
-.recruiter-project-card h3,
-.recruiter-skill-card h3 {
+.project-card h3 {
   font-family: var(--font-display);
   font-size: 20px;
   line-height: 1.15;
@@ -930,10 +869,10 @@ code {
   flex: 0 0 auto;
   max-width: 44%;
   padding: 5px 8px;
-  border: 1px solid rgba(200, 90, 60, 0.2);
+  border: 1px solid rgba(196, 122, 44, 0.2);
   border-radius: 6px;
   color: var(--accent);
-  background: rgba(200, 90, 60, 0.08);
+  background: rgba(196, 122, 44, 0.08);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
@@ -989,9 +928,9 @@ code {
   justify-self: start;
   min-height: 38px;
   padding: 0 14px;
-  border: 1px solid rgba(200, 90, 60, 0.22);
+  border: 1px solid rgba(196, 122, 44, 0.22);
   border-radius: 999px;
-  background: rgba(200, 90, 60, 0.08);
+  background: rgba(196, 122, 44, 0.08);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1012,8 +951,8 @@ code {
 }
 
 .card-toggle:hover {
-  border-color: rgba(200, 90, 60, 0.42);
-  background: rgba(200, 90, 60, 0.14);
+  border-color: rgba(196, 122, 44, 0.42);
+  background: rgba(196, 122, 44, 0.14);
 }
 
 .skill-card .meter {
@@ -1033,11 +972,10 @@ code {
   display: grid;
   gap: 6px;
   padding-left: 12px;
-  border-left: 2px solid rgba(200, 90, 60, 0.34);
+  border-left: 2px solid rgba(196, 122, 44, 0.34);
 }
 
-.project-card h4,
-.recruiter-project-proof h4 {
+.project-card h4 {
   margin: 0;
   color: var(--accent);
   font-family: var(--font-mono);
@@ -1066,7 +1004,7 @@ code {
   border-bottom: 1px solid var(--line);
   color: var(--cream);
   background:
-    linear-gradient(135deg, rgba(200, 90, 60, 0.92), rgba(244, 162, 97, 0.76)),
+    linear-gradient(135deg, rgba(196, 122, 44, 0.92), rgba(244, 162, 97, 0.76)),
     var(--panel-strong);
   background-position: center;
   background-size: cover;
@@ -1082,8 +1020,7 @@ code {
   height: 100%;
 }
 
-.project-thumb-video,
-.recruiter-project-video {
+.project-thumb-video {
   object-fit: contain;
   object-position: center;
   background: rgba(16, 17, 18, 0.9);
@@ -1104,7 +1041,7 @@ code {
   max-width: 100%;
   padding: 6px 9px;
   border-radius: 6px;
-  background: rgba(26, 26, 26, 0.78);
+  background: rgba(42, 37, 32, 0.78);
   color: var(--color-text-inverse);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -1113,30 +1050,23 @@ code {
   text-transform: uppercase;
 }
 
-.muted,
-.tag-row {
+.muted {
   color: var(--muted);
 }
 
-.tag-row {
-  font-size: 13px;
-}
-
-.chip-list,
-.recruiter-chip-row {
+.chip-list {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
   max-width: 100%;
 }
 
-.chip-list span,
-.recruiter-chip-row span {
+.chip-list span {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
   padding: 4px 8px;
-  border: 1px solid rgba(26, 26, 26, 0.12);
+  border: 1px solid rgba(42, 37, 32, 0.12);
   border-radius: 6px;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.66);
@@ -1161,7 +1091,7 @@ code {
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(26, 26, 26, 0.1);
+  background: rgba(42, 37, 32, 0.1);
 }
 
 .meter span {
@@ -1170,22 +1100,19 @@ code {
   background: var(--gradient-sunset);
 }
 
-.timeline-list,
-.recruiter-timeline {
+.timeline-list {
   display: grid;
   gap: 18px;
 }
 
-.timeline-item,
-.recruiter-timeline-item {
+.timeline-item {
   display: grid;
   grid-template-columns: minmax(120px, 160px) 1fr;
   gap: 16px;
   align-items: start;
 }
 
-.timeline-date,
-.recruiter-timeline-date {
+.timeline-date {
   margin: 0;
   padding-top: 10px;
   color: var(--accent);
@@ -1278,139 +1205,10 @@ code {
   background: rgba(255, 255, 255, 0.5);
 }
 
-.scroll-progress {
-  position: fixed;
-  z-index: 50;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  transform-origin: 0 50%;
-  background: var(--gradient-sunset);
-}
-
-.recruiter-page {
-  min-height: 100vh;
-  background-color: var(--color-bg-base);
-  color: var(--color-text-primary);
-  background-image: 
-    radial-gradient(circle at 20% 120%, rgba(123, 63, 30, 0.15) 0%, transparent 50%),
-    radial-gradient(circle at 80% -20%, rgba(232, 148, 58, 0.05) 0%, transparent 40%);
-}
-
-.recruiter-page-nav {
-  position: sticky;
-  z-index: 20;
-  top: 16px;
-  display: flex;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  border: 2px solid var(--line-strong);
-  border-radius: 8px;
-  background: rgba(245, 245, 240, 0.9);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(14px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 auto 32px;
-}
-
-.recruiter-page-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.recruiter-page-nav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 12px;
-  white-space: nowrap;
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  border-radius: 8px;
-  background: var(--panel-low);
-}
-
-.recruiter-page-nav a:hover,
-.recruiter-page-nav a.active {
-  border-color: var(--line-strong);
-  background: var(--panel-strong);
-  color: var(--color-text-primary);
-}
-
-.recruiter-hero,
-.recruiter-section,
-.recruiter-stat-grid,
-.recruiter-footer {
+.recruiter-stat-grid {
   max-width: 1120px;
   margin: 0 auto;
   padding-inline: clamp(16px, 5vw, 40px);
-}
-
-.recruiter-hero {
-  padding-top: 56px;
-  padding-bottom: 34px;
-}
-
-.recruiter-hero-redesign {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
-  gap: clamp(24px, 5vw, 56px);
-  align-items: center;
-}
-
-.recruiter-hero-copy {
-  display: grid;
-  gap: 20px;
-}
-
-.recruiter-hero-panel,
-.recruiter-contact-panel {
-  display: grid;
-  gap: 18px;
-  padding: clamp(20px, 3vw, 30px);
-  border: 2px solid var(--text);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: var(--shadow-raised);
-}
-
-.recruiter-hero-panel ul {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.recruiter-hero-panel li {
-  padding-left: 14px;
-  border-left: 2px solid rgba(200, 90, 60, 0.4);
-  color: var(--muted);
-}
-
-.recruiter-availability {
-  display: inline-flex;
-  width: fit-content;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid rgba(40, 120, 75, 0.22);
-  border-radius: 999px;
-  color: var(--success);
-  background: rgba(40, 120, 75, 0.08);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
 }
 
 .recruiter-stat-grid {
@@ -1426,8 +1224,7 @@ code {
   gap: 8px;
 }
 
-.recruiter-stat-card svg,
-.recruiter-proof-card svg {
+.recruiter-stat-card svg {
   color: var(--accent);
 }
 
@@ -1441,19 +1238,6 @@ code {
   font-weight: 800;
 }
 
-.recruiter-section {
-  padding-block: var(--space-2);
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.recruiter-section-header {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space);
-  margin-bottom: var(--space-2);
-}
-
-.recruiter-section-header h2,
 .section-title {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -1462,7 +1246,6 @@ code {
   margin: 0;
 }
 
-.recruiter-section-header .eyebrow,
 .section-label {
   font-family: var(--font-body);
   font-size: var(--text-xs);
@@ -1477,131 +1260,11 @@ code {
   color: var(--muted);
 }
 
-.recruiter-proof-grid,
-.recruiter-skill-grid {
+.recruiter-proof-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
   margin-top: 18px;
-}
-
-.recruiter-project-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  gap: 20px;
-  margin-top: 18px;
-}
-
-.recruiter-project-card {
-  padding: 0;
-}
-
-.recruiter-project-media {
-  position: relative;
-  display: grid;
-  min-height: 190px;
-  aspect-ratio: 16 / 10;
-  place-items: end start;
-  padding: 14px;
-  border-bottom: 1px solid var(--line);
-  color: var(--cream);
-  background:
-    linear-gradient(135deg, rgba(200, 90, 60, 0.92), rgba(244, 162, 97, 0.72)),
-    var(--panel-strong);
-  background-position: center;
-  background-size: cover;
-  overflow: hidden;
-}
-
-.recruiter-project-video,
-.recruiter-project-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.recruiter-project-bg {
-  object-fit: cover;
-}
-
-.recruiter-project-media span {
-  position: relative;
-  z-index: 1;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(200, 90, 60, 0.94);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 10px 22px rgba(200, 90, 60, 0.24);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.recruiter-project-card.is-featured .recruiter-project-media span {
-  background: linear-gradient(180deg, #ff9b5a 0%, #f07f54 100%);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 12px 24px rgba(240, 127, 84, 0.28);
-}
-
-.recruiter-project-body {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-}
-
-.recruiter-project-proof {
-  display: grid;
-  gap: 6px;
-  padding: 12px;
-  border-left: 2px solid rgba(200, 90, 60, 0.38);
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.recruiter-meter {
-  margin: 2px 0;
-}
-
-.recruiter-timeline-item {
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(250, 251, 249, 0.72);
-  box-shadow: var(--shadow-card);
-}
-
-.recruiter-timeline-item h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-}
-
-.recruiter-contact-panel {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-
-.recruiter-contact-panel h3 {
-  margin: 0 0 8px;
-  font-family: var(--font-display);
-  font-size: 30px;
-}
-
-.recruiter-contact-actions {
-  justify-content: flex-end;
-}
-
-.recruiter-footer {
-  margin-top: 28px;
-  padding-block: 22px 8px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 13px;
 }
 
 @media (max-width: 900px) {
@@ -1614,17 +1277,8 @@ code {
     width: min(320px, 84vw);
   }
 
-  .recruiter-hero-redesign,
-  .recruiter-contact-panel {
-    grid-template-columns: 1fr;
-  }
-
   .recruiter-stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .recruiter-contact-actions {
-    justify-content: flex-start;
   }
 }
 
@@ -1639,8 +1293,7 @@ code {
     padding: 24px;
   }
 
-  .entry-copy h1,
-  .recruiter-hero h1 {
+  .entry-copy h1 {
     font-size: 44px;
   }
 
@@ -1652,18 +1305,6 @@ code {
 
   .recruiter-nav-brand {
     display: none;
-  }
-
-  .recruiter-page-nav {
-    width: calc(100vw - 24px);
-    max-width: calc(100vw - 24px);
-    justify-content: flex-start;
-    margin-bottom: 24px;
-    padding-inline: 6px;
-  }
-
-  .mobile-controls {
-    display: grid;
   }
 
   .floating-contact {
@@ -1678,13 +1319,11 @@ code {
     max-height: calc(100vh - 104px);
   }
 
-  .timeline-item,
-  .recruiter-timeline-item {
+  .timeline-item {
     grid-template-columns: 1fr;
   }
 
-  .project-grid,
-  .recruiter-project-grid {
+  .project-grid {
     grid-template-columns: 1fr;
   }
 
@@ -2081,4 +1720,91 @@ code {
   .admin-media-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── Room HUD: night glass (DESIGN.md) ─────────────────────────────────────
+   Dark translucent chrome so the lit room stays the focus; amber is kept for
+   the one thing you can act on right now (the world prompt). */
+
+.recruiter-nav,
+.hud,
+.mascot-dialogue,
+.world-marker-label,
+.floating-contact {
+  border: 1px solid rgba(244, 238, 230, 0.14);
+  background: rgba(27, 33, 48, 0.78);
+  color: var(--color-paper);
+  box-shadow: 0 12px 30px rgba(10, 13, 22, 0.35);
+  backdrop-filter: blur(14px);
+}
+
+.recruiter-nav {
+  border-radius: 14px;
+  padding: 6px;
+  gap: 2px;
+}
+
+.recruiter-nav-brand {
+  color: var(--color-amber);
+}
+
+.recruiter-nav button,
+.recruiter-nav a {
+  border-color: transparent;
+  background: transparent;
+  color: rgba(244, 238, 230, 0.86);
+  font-weight: 500;
+  border-radius: 10px;
+}
+
+.recruiter-nav button:hover,
+.recruiter-nav a:hover {
+  border-color: transparent;
+  background: rgba(244, 238, 230, 0.1);
+  color: var(--color-paper);
+}
+
+.hud,
+.mascot-dialogue {
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.mascot-dialogue .speaker {
+  color: var(--color-amber);
+}
+
+.mascot-dialogue button,
+.dialogue-actions button {
+  border-color: rgba(244, 238, 230, 0.2);
+  background: rgba(244, 238, 230, 0.08);
+  color: var(--color-paper);
+}
+
+.floating-contact {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.floating-contact:hover {
+  background: rgba(27, 33, 48, 0.92);
+}
+
+.world-marker-label {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.world-prompt {
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-amber);
+  color: var(--color-ink);
+  font-weight: 600;
+  padding: 8px 14px;
+  white-space: nowrap;
+  min-width: 0;
+  box-shadow: 0 8px 22px rgba(255, 181, 94, 0.35);
 }
