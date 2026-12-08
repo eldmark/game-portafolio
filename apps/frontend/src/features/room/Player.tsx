@@ -105,15 +105,13 @@ function collidesAt(colliders: Collider[], x: number, z: number) {
 /*                             KEYBOARD CONTROLS                              */
 /* -------------------------------------------------------------------------- */
 
-export function setVirtualKey(key: string, active: boolean) {
-  const normalizedKey = key?.toLowerCase?.();
-  if (!normalizedKey) return;
+/** Analog input from the touch joystick, each axis in [-1, 1]. */
+const joystick = { x: 0, z: 0 };
+const JOYSTICK_DEADZONE = 0.15;
 
-  if (active) {
-    pressedKeys.add(normalizedKey);
-  } else {
-    pressedKeys.delete(normalizedKey);
-  }
+export function setJoystickVector(x: number, z: number) {
+  joystick.x = x;
+  joystick.z = z;
 }
 
 function useKeyboardControls() {
@@ -149,6 +147,7 @@ function useKeyboardControls() {
       window.removeEventListener('keyup', onKeyUp);
 
       pressedKeys.clear();
+      setJoystickVector(0, 0);
     };
   }, []);
 }
@@ -242,6 +241,16 @@ export function Player() {
       direction.x += 1;
     }
 
+    // keyboard wins; otherwise use the joystick, whose tilt sets the speed
+    let throttle = 1;
+    if (direction.lengthSq() === 0) {
+      const tilt = Math.min(1, Math.hypot(joystick.x, joystick.z));
+      if (tilt > JOYSTICK_DEADZONE) {
+        direction.set(joystick.x, 0, joystick.z);
+        throttle = (tilt - JOYSTICK_DEADZONE) / (1 - JOYSTICK_DEADZONE);
+      }
+    }
+
     const moving = direction.lengthSq() > 0;
 
     /* ---------------------------------------------------------------------- */
@@ -252,13 +261,13 @@ export function Player() {
       direction.normalize();
 
       const nextX = THREE.MathUtils.clamp(
-        position.x + direction.x * speed * delta,
+        position.x + direction.x * speed * throttle * delta,
         room.bounds.minX,
         room.bounds.maxX,
       );
 
       const nextZ = THREE.MathUtils.clamp(
-        position.z + direction.z * speed * delta,
+        position.z + direction.z * speed * throttle * delta,
         room.bounds.minZ,
         room.bounds.maxZ,
       );
@@ -285,7 +294,7 @@ export function Player() {
         facingDirectionRef.current = direction.z < 0 ? 'up' : 'down';
       }
 
-      animationTimerRef.current += delta;
+      animationTimerRef.current += delta * Math.max(throttle, 0.4);
 
       if (animationTimerRef.current >= 1 / WALK_FPS) {
         animationTimerRef.current = 0;

@@ -1808,3 +1808,102 @@ code {
   min-width: 0;
   box-shadow: 0 8px 22px rgba(255, 181, 94, 0.35);
 }
+
+/* ── Touch controls: analog joystick + action button ──────────────────────
+   Shown on touch-first devices (any size) and on narrow screens. */
+
+.mobile-controls {
+  display: none;
+}
+
+.joystick {
+  position: fixed;
+  z-index: 15;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(27, 33, 48, 0.55);
+  border: 1px solid rgba(244, 238, 230, 0.18);
+  backdrop-filter: blur(10px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.2s ease;
+}
+
+.joystick.is-active {
+  background: rgba(27, 33, 48, 0.75);
+}
+
+.joystick-knob {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 6px 18px rgba(10, 13, 22, 0.4);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.joystick.is-active .joystick-knob {
+  background: var(--color-amber);
+}
+
+.mobile-action {
+  position: fixed;
+  z-index: 15;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(48px, calc(env(safe-area-inset-bottom) + 24px));
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 190px);
+  min-height: 56px;
+  padding: 0 20px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-amber);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(255, 181, 94, 0.35);
+  touch-action: manipulation;
+}
+
+.mobile-action span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(42, 37, 32, 0.12);
+  font-family: var(--font-mono);
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+  .mobile-controls {
+    display: block;
+  }
+
+  /* the joystick owns the bottom-left corner on touch screens */
+  .hud,
+  .floating-contact {
+    display: none;
+  }
+
+  .mascot-dialogue {
+    bottom: 176px;
+  }
+
+  .room-stage canvas {
+    touch-action: none;
+  }
+
+  /* the action button replaces the in-scene "E" prompt */
+  .world-prompt {
+    display: none;
+  }
+}

@@ -26,7 +26,7 @@ import { usePortfolioData } from '@/lib/usePortfolioData';
 import { usePortfolioStore } from '@/lib/store';
 import { getNearestObject, type RoomObject } from './room-objects';
 import { rooms, type DoorObject } from './rooms';
-import { setVirtualKey } from './Player';
+import { VirtualJoystick } from './VirtualJoystick';
 import { getMusicTrack, musicTracks, normalizeTrackIndex } from './music-tracks';
 
 const RoomStage = lazy(() => import('./RoomStage'));
@@ -286,12 +286,16 @@ function TutorialMascot({
 
   if (tutorialSeen) return null;
 
+  const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const action = touch ? 'tap the action button' : 'press E';
   const tutorialText = !hasMoved
-    ? 'Use WASD or arrow keys to move around the room.'
+    ? touch
+      ? 'Drag the joystick to walk around the room.'
+      : 'Use WASD or arrow keys to move around the room.'
     : !hasInteracted
       ? nearestHint
-        ? `Good. Now press E near an object: ${nearestHint}.`
-        : 'Good. Walk near a glowing marker, then press E to interact.'
+        ? `Good. Now ${action}: ${nearestHint}.`
+        : `Good. Walk near a glowing marker, then ${action} to interact.`
       : 'Great. You can keep exploring or use Recruiter shortcuts at the top.';
 
   return (
@@ -307,28 +311,16 @@ function TutorialMascot({
   );
 }
 
-function MobileControls() {
-  const controls = [
-    ['w', 'up', '^'],
-    ['a', 'left', '<'],
-    ['s', 'down', 'v'],
-    ['d', 'right', '>'],
-  ] as const;
-
+function MobileControls({ label, onInteract }: { label: string | null; onInteract: () => void }) {
   return (
-    <div className="mobile-controls" aria-label="Touch movement controls">
-      {controls.map(([key, label, symbol]) => (
-        <button
-          aria-label={`Move ${label}`}
-          key={key}
-          onPointerDown={() => setVirtualKey(key, true)}
-          onPointerLeave={() => setVirtualKey(key, false)}
-          onPointerUp={() => setVirtualKey(key, false)}
-          type="button"
-        >
-          {symbol}
+    <div className="mobile-controls">
+      <VirtualJoystick />
+      {label ? (
+        <button className="mobile-action" onClick={onInteract} type="button">
+          <span aria-hidden="true">E</span>
+          {label}
         </button>
-      ))}
+      ) : null}
     </div>
   );
 }
@@ -443,6 +435,12 @@ export default function RoomExperience() {
     }
   }, [activeOverlay]);
 
+  const interact = useCallback(() => {
+    if (!nearestObject || activeOverlay) return;
+    if (isDoor(nearestObject)) setRoom(nearestObject.targetRoom);
+    else setOverlay(nearestObject.overlay);
+  }, [activeOverlay, nearestObject, setOverlay, setRoom]);
+
   useEffect(() => {
     const isTypingTarget = (target: EventTarget | null) =>
       target instanceof HTMLElement &&
@@ -459,18 +457,12 @@ export default function RoomExperience() {
       }
 
       const normalizedKey = event.key?.toLowerCase?.();
-      if (normalizedKey === 'e' && !event.repeat && nearestObject && !activeOverlay) {
-        if (isDoor(nearestObject)) {
-          setRoom(nearestObject.targetRoom);
-        } else {
-          setOverlay(nearestObject.overlay);
-        }
-      }
+      if (normalizedKey === 'e' && !event.repeat) interact();
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeOverlay, nearestObject, setOverlay, setRoom]);
+  }, [interact, setOverlay]);
 
   useEffect(() => {
     function onUnload() {
@@ -516,7 +508,7 @@ export default function RoomExperience() {
             hasMoved={hasMoved}
             nearestHint={nearestObject?.hint ?? null}
           />
-          <MobileControls />
+          <MobileControls label={activeOverlay ? null : (nearestObject?.label ?? null)} onInteract={interact} />
           <button className="floating-contact" onClick={() => setOverlay('mailbox')} type="button">
             <Mail size={18} />
             Contact
