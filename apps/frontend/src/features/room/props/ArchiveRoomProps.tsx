@@ -4,6 +4,7 @@ import { room } from './palette';
 import { FairyLights } from './MainRoomProps';
 import { DecorLight } from './quality';
 import { Block, seeded, useCanvasTexture } from './shared';
+import { ShelfTrophies } from './TrophyModels';
 
 // Archive room layout (rooms.ts): side walls at x = ±3.75, back wall at z = -3.0.
 
@@ -73,25 +74,8 @@ function BulletinBoard() {
   );
 }
 
-function Trophy({ position, scale = 1, color = room.amber }: { position: [number, number, number]; scale?: number; color?: string }) {
-  return (
-    <group position={position} scale={scale}>
-      <Block color={room.umberDeep} position={[0, 0.03, 0]} radius={0.01} size={[0.12, 0.06, 0.12]} />
-      <mesh castShadow position={[0, 0.1, 0]}>
-        <cylinderGeometry args={[0.018, 0.03, 0.08, 10]} />
-        <meshStandardMaterial color={color} metalness={0.6} roughness={0.3} />
-      </mesh>
-      <mesh castShadow position={[0, 0.19, 0]}>
-        <cylinderGeometry args={[0.07, 0.035, 0.12, 16]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.12} metalness={0.6} roughness={0.3} />
-      </mesh>
-    </group>
-  );
-}
-
 function TrophyShelf() {
   const rows = [0.62, 1.18, 1.74];
-  const slots = [-0.55, 0, 0.55];
   return (
     <group position={[3.08, 0, 1.2]}>
       <Block color={room.umber} position={[0.16, 1.05, 0]} radius={0.02} size={[0.06, 2.1, 1.86]} />
@@ -101,16 +85,7 @@ function TrophyShelf() {
       {[0.06, ...rows, 2.08].map((y) => (
         <Block color={room.sand} key={y} position={[0, y, 0]} radius={0.012} size={[0.42, 0.04, 1.8]} />
       ))}
-      {rows.map((y, row) =>
-        slots.map((z, slot) => (
-          <Trophy
-            color={row === 1 && slot === 1 ? room.ice : slot === 2 ? room.sandLight : room.amber}
-            key={`${row}-${slot}`}
-            position={[-0.04, y + 0.02, z]}
-            scale={row === 1 && slot === 1 ? 1.35 : 1}
-          />
-        )),
-      )}
+      <ShelfTrophies />
       <DecorLight color={room.amber} distance={3.2} intensity={0.55} position={[-0.7, 1.9, 0]} />
     </group>
   );

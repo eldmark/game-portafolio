@@ -4,7 +4,7 @@ import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import type { RoomId } from '@/lib/store';
+import { usePortfolioStore, type RoomId } from '@/lib/store';
 import { AudioManager } from './AudioManager';
 import { RoomScene } from './RoomScene';
 import { RenderQualityContext } from './props/quality';
@@ -104,6 +104,7 @@ export default function RoomStage({ roomId, activeObjectId, nearestHint, paused 
   const [dpr, setDpr] = useState(maxDpr);
   const [rescued, setRescued] = useState(false);
   const quality = renderProfile.shadows && !rescued ? 'high' : 'low';
+  const panelOpen = usePortfolioStore((state) => state.activeOverlay !== null);
   const floorDpr = rescued ? RESCUE_DPR : minDpr;
 
   return (
@@ -151,9 +152,11 @@ export default function RoomStage({ roomId, activeObjectId, nearestHint, paused 
             </RenderQualityContext.Provider>
           </Canvas>
         </ErrorBoundary>
-        <div className="hud">
-          <p>{nearestHint ? `Press E: ${nearestHint}` : 'Move near an object'}</p>
-        </div>
+        {panelOpen ? null : (
+          <div className="hud">
+            <p>{nearestHint ? `Press E: ${nearestHint}` : 'Move near an object'}</p>
+          </div>
+        )}
       </section>
     </>
   );

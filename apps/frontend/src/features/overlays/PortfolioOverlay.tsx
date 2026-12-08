@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
 import { portfolioProjects, portfolioThemes, type Experience, type Project, type RoomTheme, type Skill } from '@portfolio/shared';
@@ -9,7 +9,10 @@ import { sendMessage } from '@/lib/api';
 import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
-import { TechChips, TechIcon } from '@/lib/tech-icons';
+import { TechChips, TechIcon, getTechIcon } from '@/lib/tech-icons';
+import { projectsUsing, shelfBookNames, shelfBooks } from '@/lib/bookshelf';
+import { TrophyBadge, trophyStyle } from '@/lib/trophy-style';
+import { getFocusView } from '@/features/room/focus';
 import { VolumeMixer } from '@/components/VolumeMixer';
 import { usePortfolioStore, type OverlayType, type RoomId } from '@/lib/store';
 
@@ -24,6 +27,9 @@ type PortfolioOverlayProps = {
   usingFallback: boolean;
 };
 
+/** True while the panel sits beside a furniture close-up instead of over the room. */
+const DockedContext = createContext(false);
+
 function OverlayShell({
   title,
   children,
@@ -36,12 +42,13 @@ function OverlayShell({
   className?: string;
 }) {
   const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
+  const docked = useContext(DockedContext);
 
   return (
     <m.section
       aria-label={title}
-      aria-modal="true"
-      className={`overlay-panel ${wide ? 'overlay-panel-wide' : ''} ${className}`.trim()}
+      aria-modal={docked ? undefined : 'true'}
+      className={`overlay-panel ${wide && !docked ? 'overlay-panel-wide' : ''} ${docked ? 'overlay-panel-docked' : ''} ${className}`.trim()}
       initial={{ opacity: 0, scale: 0.9, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -802,17 +809,66 @@ function AboutOverlay() {
 }
 
 function BookshelfOverlay({ skills }: { skills: Skill[] }) {
+  const focusedItem = usePortfolioStore((state) => state.focusedItem);
+  const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
+  const selected = focusedItem ? shelfBooks.find((book) => book.name === focusedItem) : undefined;
+  const selectedProjects = focusedItem ? (selected?.usedIn ?? projectsUsing(focusedItem)) : [];
+
   return (
-    <OverlayShell title="Bookshelf">
-      <SkillsGrid skills={skills} />
-      <div className="stack-list">
+    <OverlayShell className="bookshelf-panel" title="Bookshelf">
+      <p className="shelf-intro">One book per technology, shelved like my CV. Pick a book to see where I used it.</p>
+      {focusedItem ? (
+        <section className="shelf-selected" aria-live="polite">
+          <TechIcon name={focusedItem} size={28} />
+          <div>
+            <h3>{focusedItem}</h3>
+            <p>
+              {selectedProjects.length > 0
+                ? `Used in ${selectedProjects.join(', ')}.`
+                : 'Part of my toolkit; no public project lists it in its stack yet.'}
+            </p>
+          </div>
+        </section>
+      ) : null}
+      <div className="shelf-groups">
+        {skills.map((skill) => (
+          <section className="shelf-group" key={skill.id}>
+            <header>
+              <h3>{skill.name}</h3>
+              <span aria-label={`${skill.level} out of 5`} className="shelf-level">
+                {'●'.repeat(skill.level)}
+                <span>{'●'.repeat(5 - skill.level)}</span>
+              </span>
+            </header>
+            <p>{skill.reasoning}</p>
+            <ul className="shelf-techs">
+              {skill.appliedIn.map((tech) => (
+                <li key={tech}>
+                  <button
+                    aria-pressed={focusedItem === tech}
+                    className={shelfBookNames.has(tech) ? 'on-shelf' : ''}
+                    onClick={() => setFocusedItem(focusedItem === tech ? null : tech)}
+                    onMouseEnter={() => (shelfBookNames.has(tech) ? setFocusedItem(tech) : undefined)}
+                    type="button"
+                  >
+                    {getTechIcon(tech) ? <TechIcon name={tech} size={14} /> : null}
+                    {tech}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <details className="shelf-notes">
+        <summary>Notes from the margins</summary>
         {knowledgeNotes.map((note) => (
-          <article className="detail-card" key={note.title}>
-            <h3>{note.title}</h3>
+          <article key={note.title}>
+            <h4>{note.title}</h4>
             <p>{note.body}</p>
           </article>
         ))}
-      </div>
+      </details>
     </OverlayShell>
   );
 }
@@ -957,34 +1013,49 @@ function GoalsOverlay() {
 
 function TrophiesOverlay() {
   const { trophies, loading, error, usingFallback } = useGoalsAndTrophies();
+  const focusedItem = usePortfolioStore((state) => state.focusedItem);
+  const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // a trophy picked on the 3D shelf scrolls its row into view
+  useEffect(() => {
+    if (!focusedItem) return;
+    listRef.current?.querySelector(`[data-trophy="${CSS.escape(focusedItem)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [focusedItem]);
 
   return (
-    <OverlayShell title="Trophy Shelf" wide>
+    <OverlayShell className="trophies-panel" title="Trophy Shelf">
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
-      <div className="project-grid">
-        {trophies.map((trophy) => (
-          <article className="detail-card" key={trophy.id}>
-            <div className="card-heading">
-              <h3>
-                <Trophy size={18} /> {trophy.title}
-              </h3>
-              <span>{trophy.category}</span>
-            </div>
-            <p>{trophy.description}</p>
-            <p className="muted">Earned {formatTimelineDate(trophy.dateEarned)}</p>
-            {trophy.proofUrl ? (
-              <a
-                className="card-toggle"
-                href={trophy.proofUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Proof <ExternalLink size={16} />
-              </a>
-            ) : null}
-          </article>
-        ))}
-      </div>
+      <ol className="trophy-list" ref={listRef}>
+        {trophies.map((trophy) => {
+          const style = trophyStyle(trophy.category);
+          return (
+            <li
+              className={trophy.id === focusedItem ? 'is-focused' : ''}
+              data-trophy={trophy.id}
+              key={trophy.id}
+              onMouseEnter={() => setFocusedItem(trophy.id)}
+              style={{ '--trophy-color': style.deep } as CSSProperties}
+            >
+              <button className="trophy-row" onClick={() => setFocusedItem(trophy.id)} type="button">
+                <TrophyBadge category={trophy.category} size={52} />
+                <span className="trophy-row-text">
+                  <span className="trophy-row-meta">
+                    {style.label} · {formatTimelineDate(trophy.dateEarned)}
+                  </span>
+                  <strong>{trophy.title}</strong>
+                  <span>{trophy.description}</span>
+                </span>
+              </button>
+              {trophy.proofUrl ? (
+                <a aria-label={`Proof for ${trophy.title}`} className="trophy-proof" href={trophy.proofUrl} rel="noreferrer" target="_blank">
+                  Proof <ExternalLink size={13} />
+                </a>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
     </OverlayShell>
   );
 }
@@ -1041,6 +1112,7 @@ function DevlogOverlay() {
 
 export function PortfolioOverlay(props: PortfolioOverlayProps) {
   const activeOverlay = usePortfolioStore((state) => state.activeOverlay);
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
 
   const overlayMap: Record<Exclude<OverlayType, null>, ReactNode> = {
     computer: <ComputerOverlay {...props} />,
@@ -1065,9 +1137,15 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
     ),
   };
 
+  const docked = Boolean(getFocusView(activeOverlay, currentRoomId));
+
   return (
-    <AnimatePresence>
-      {activeOverlay ? <div className="overlay-backdrop">{overlayMap[activeOverlay]}</div> : null}
-    </AnimatePresence>
+    <DockedContext.Provider value={docked}>
+      <AnimatePresence>
+        {activeOverlay ? (
+          <div className={`overlay-backdrop ${docked ? 'is-docked' : ''}`.trim()}>{overlayMap[activeOverlay]}</div>
+        ) : null}
+      </AnimatePresence>
+    </DockedContext.Provider>
   );
 }

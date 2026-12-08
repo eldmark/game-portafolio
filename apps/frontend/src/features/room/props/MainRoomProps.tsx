@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { room } from './palette';
 import { DecorLight } from './quality';
 import { paintSky } from './sky';
+import { TechBooks } from './TechBooks';
 import { useDayPhase, windowLight } from '@/lib/time-of-day';
 import { Block, ImagePlane, seeded, useCanvasTexture } from './shared';
 
@@ -457,34 +458,7 @@ export function Portrait() {
 
 /* ─────────────────────────────── furniture ───────────────────────────────── */
 
-const bookPalette = [room.amber, room.cobalt, room.sage, room.slate, room.paper, '#C8453A', room.sandLight];
-
 export function Bookshelf() {
-  const books = useMemo(() => {
-    const rand = seeded(3);
-    const rows = [0.3, 0.74, 1.19];
-    return rows.flatMap((y, row) => {
-      const items: { y: number; z: number; h: number; w: number; tilt: number; color: string }[] = [];
-      let z = -0.66;
-      while (z < 0.62) {
-        const w = 0.06 + rand() * 0.05;
-        const h = 0.26 + rand() * 0.14;
-        const gap = rand() > 0.85 ? 0.12 : 0.006;
-        items.push({
-          y: y + h / 2,
-          z: z + w / 2,
-          h,
-          w,
-          tilt: gap > 0.1 ? -0.25 : 0,
-          color: bookPalette[Math.floor(rand() * bookPalette.length)] ?? room.paper,
-        });
-        z += w + gap;
-        if (row === 2 && z > 0.1) break; // leave room for the plant
-      }
-      return items;
-    });
-  }, []);
-
   return (
     <group position={[3.82, 0, -1.16]}>
       <Block color={room.umber} position={[0.12, 0.95, 0]} radius={0.02} size={[0.5, 1.9, 0.05]} />
@@ -494,16 +468,7 @@ export function Bookshelf() {
       {[0.06, 0.28, 0.72, 1.17, 1.62, 1.88].map((y) => (
         <Block color={room.sand} key={y} position={[0, y, 0]} radius={0.012} size={[0.6, 0.04, 1.54]} />
       ))}
-      {books.map((book, i) => (
-        <Block
-          color={book.color}
-          key={i}
-          position={[-0.02, book.y, book.z]}
-          radius={0.008}
-          rotation={[book.tilt, 0, 0]}
-          size={[0.4, book.h, book.w]}
-        />
-      ))}
+      <TechBooks />
       {/* top shelf: plant, trophy and the VioletHat cartridge box */}
       <mesh castShadow position={[0, 1.71, 0.42]}>
         <cylinderGeometry args={[0.09, 0.07, 0.15, 16]} />

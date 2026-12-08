@@ -30,6 +30,7 @@ import { usePortfolioStore } from '@/lib/store';
 import { getNearestObject, type RoomObject } from './room-objects';
 import { rooms, type DoorObject } from './rooms';
 import { VirtualJoystick } from './VirtualJoystick';
+import { getFocusView } from './focus';
 import { VolumeMixer } from '@/components/VolumeMixer';
 import { shouldPlayIntro } from '@/features/intro/intro-gate';
 import { getMusicTrack, musicTracks, normalizeTrackIndex } from './music-tracks';
@@ -422,6 +423,7 @@ export default function RoomExperience() {
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
   const setRoom = usePortfolioStore((state) => state.setRoom);
   const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  const closeUp = Boolean(getFocusView(activeOverlay, currentRoomId));
   const recruiterMode = usePortfolioStore((state) => state.recruiterMode);
   const sessionRef = useRef<string | null>(null);
   const startedAtRef = useRef<number>(Date.now());
@@ -526,7 +528,8 @@ export default function RoomExperience() {
             onNearestObjectChange={handleNearestObjectChange}
           />
           <RecruiterNav />
-          <VinylMusicPlayer />
+          {/* the player would cover the furniture during a close-up */}
+          {closeUp ? null : <VinylMusicPlayer />}
           <Suspense
             fallback={
               <section className="loading-screen" aria-label="Preparing the room">
@@ -537,7 +540,7 @@ export default function RoomExperience() {
             <RoomStage
               activeObjectId={nearestObject?.id ?? null}
               nearestHint={nearestObject?.hint ?? null}
-              paused={Boolean(activeOverlay)}
+              paused={Boolean(activeOverlay) && !closeUp}
               roomId={currentRoomId}
             />
           </Suspense>
@@ -547,11 +550,13 @@ export default function RoomExperience() {
               <MapIntro onDone={() => setIntro(false)} />
             </Suspense>
           ) : null}
-          <TutorialMascot
-            hasInteracted={hasInteracted}
-            hasMoved={hasMoved}
-            nearestHint={nearestObject?.hint ?? null}
-          />
+          {activeOverlay ? null : (
+            <TutorialMascot
+              hasInteracted={hasInteracted}
+              hasMoved={hasMoved}
+              nearestHint={nearestObject?.hint ?? null}
+            />
+          )}
           <MobileControls label={activeOverlay ? null : (nearestObject?.label ?? null)} onInteract={interact} />
           <button className="floating-contact" onClick={() => setOverlay('mailbox')} type="button">
             <Mail size={18} />

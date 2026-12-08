@@ -35,6 +35,8 @@ type PortfolioState = {
   audioStarted: boolean;
   currentTrackIndex: number;
   tutorialSeen: boolean;
+  /** Item highlighted in a furniture close-up (a trophy id, a technology name). */
+  focusedItem: string | null;
   setOverlay: (overlay: OverlayType) => void;
   setRoom: (roomId: RoomId) => void;
   setPlayerPosition: (position: Vec3Tuple) => void;
@@ -44,6 +46,7 @@ type PortfolioState = {
   startAudio: () => void;
   setCurrentTrackIndex: (trackIndex: number) => void;
   markTutorialSeen: () => void;
+  setFocusedItem: (item: string | null) => void;
 };
 
 export const usePortfolioStore = create<PortfolioState>((set) => ({
@@ -56,7 +59,8 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   audioStarted: false,
   currentTrackIndex: 0,
   tutorialSeen: false,
-  setOverlay: (overlay) => set({ activeOverlay: overlay }),
+  focusedItem: null,
+  setOverlay: (overlay) => set({ activeOverlay: overlay, focusedItem: null }),
   setRoom: (roomId) =>
     set({
       activeOverlay: null,
@@ -70,9 +74,10 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
       recruiterMode,
       activeOverlay: recruiterMode ? 'recruiter' : null,
     }),
-  closeOverlay: () => set({ activeOverlay: null }),
+  closeOverlay: () => set({ activeOverlay: null, focusedItem: null }),
   setMuted: (muted) => set({ muted, audioStarted: true }),
   startAudio: () => set({ muted: false, audioStarted: true }),
   setCurrentTrackIndex: (currentTrackIndex) => set({ currentTrackIndex }),
   markTutorialSeen: () => set({ tutorialSeen: true }),
+  setFocusedItem: (focusedItem) => set({ focusedItem }),
 }));

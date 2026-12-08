@@ -13,6 +13,16 @@ export type GoalsAndTrophiesState = {
   usingFallback: boolean;
 };
 
+// one request per page load, shared by the trophy list and the shelf in the 3D room
+let pending: Promise<[Goal[], Trophy[]]> | null = null;
+function loadGoalsAndTrophies() {
+  pending ??= Promise.all([getGoals(), getTrophies()]).catch((error: unknown) => {
+    pending = null;
+    throw error;
+  });
+  return pending;
+}
+
 export function useGoalsAndTrophies(): GoalsAndTrophiesState {
   const [state, setState] = useState<GoalsAndTrophiesState>({
     goals: fallbackGoals,
@@ -27,7 +37,7 @@ export function useGoalsAndTrophies(): GoalsAndTrophiesState {
 
     async function load() {
       try {
-        const [goals, trophies] = await Promise.all([getGoals(), getTrophies()]);
+        const [goals, trophies] = await loadGoalsAndTrophies();
 
         if (!active) return;
 

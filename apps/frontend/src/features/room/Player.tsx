@@ -6,6 +6,7 @@ import { useTexture, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { joystick, setJoystickVector } from './input';
 import { playSfx } from './sfx';
+import { getFocusView } from './focus';
 import { usePortfolioStore } from '@/lib/store';
 import { useCharacterStore } from '@/lib/character-store';
 import { rooms, type Collider } from './rooms';
@@ -216,6 +217,11 @@ export function Player() {
 
   useFrame((_state, delta) => {
     const speed = 2.3;
+    // the character steps out of frame while the camera is in a furniture close-up
+    if (groupRef.current) {
+      const { activeOverlay, currentRoomId } = usePortfolioStore.getState();
+      groupRef.current.visible = !getFocusView(activeOverlay, currentRoomId);
+    }
 
     const direction = movementVector;
     direction.set(0, 0, 0);

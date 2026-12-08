@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { useDayPhase, type DayPhase } from '@/lib/time-of-day';
 import { usePortfolioStore, type RoomId } from '@/lib/store';
 import { Player } from './Player';
+import { getFocusView } from './focus';
 import { rooms, type DoorObject, type RoomDefinition } from './rooms';
 import type { RoomObject } from './room-objects';
 import { ArchiveRoomProps } from './props/ArchiveRoomProps';
@@ -164,21 +165,50 @@ function DoorInteractable({ door, active }: { door: DoorObject; active: boolean 
   );
 }
 
+/** Share of the screen the docked panel takes during a close-up (see .overlay-panel-docked). */
+function dockedShare(width: number, height: number) {
+  // top: the recruiter bar stays visible above the furniture
+  const top = 76 / height;
+  return width >= height
+    ? { side: Math.min(460, width * 0.42) / width, bottom: 0, top }
+    : { side: 0, bottom: 0.44, top };
+}
+
 function CameraRig() {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const target = useMemo(() => new THREE.Vector3(), []);
   const lookAt = useMemo(() => new THREE.Vector3(), []);
+  const currentLook = useMemo(() => new THREE.Vector3(0, 1, -1), []);
 
   useFrame(() => {
-    const { playerPosition, currentRoomId } = usePortfolioStore.getState();
-    const [playerX, , playerZ] = playerPosition;
-    // small rooms fit in frame, so the camera follows less and both side walls stay visible
-    const follow = rooms[currentRoomId].bounds.maxX > 3.5 ? 1 : 0.55;
-    // pulled back a little so the back wall (window, highlights, board) stays in frame
-    target.set(playerX * 0.8 * follow, 5.1, playerZ * 0.6 + 6.4);
-    lookAt.set(playerX * 0.85 * follow, 1.0, playerZ * 0.6 - 1.1);
+    const { playerPosition, currentRoomId, activeOverlay } = usePortfolioStore.getState();
+    const focus = getFocusView(activeOverlay, currentRoomId);
+
+    if (focus && camera instanceof THREE.PerspectiveCamera) {
+      // fit the furniture into the part of the screen the docked panel leaves free
+      const { side, bottom, top } = dockedShare(size.width, size.height);
+      const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const tanH = tanV * (size.width / size.height);
+      const [fitW, fitH] = focus.fit;
+      const distance = Math.max(fitH / 2 / (tanV * (1 - bottom - top)), fitW / 2 / (tanH * (1 - side))) * 1.06;
+      const shiftRight = side * distance * tanH;
+      const shiftDown = (bottom - top) * distance * tanV;
+      const [tx, ty, tz] = focus.target;
+      const [nx, , nz] = focus.normal;
+      const [rx, , rz] = focus.right;
+      lookAt.set(tx + rx * shiftRight, ty - shiftDown, tz + rz * shiftRight);
+      target.set(lookAt.x + nx * distance, lookAt.y + 0.12, lookAt.z + nz * distance);
+    } else {
+      const [playerX, , playerZ] = playerPosition;
+      // small rooms fit in frame, so the camera follows less and both side walls stay visible
+      const follow = rooms[currentRoomId].bounds.maxX > 3.5 ? 1 : 0.55;
+      // pulled back a little so the back wall (window, highlights, board) stays in frame
+      target.set(playerX * 0.8 * follow, 5.1, playerZ * 0.6 + 6.4);
+      lookAt.set(playerX * 0.85 * follow, 1.0, playerZ * 0.6 - 1.1);
+    }
     camera.position.lerp(target, 0.08);
-    camera.lookAt(lookAt);
+    currentLook.lerp(lookAt, 0.1);
+    camera.lookAt(currentLook);
   });
 
   return null;
