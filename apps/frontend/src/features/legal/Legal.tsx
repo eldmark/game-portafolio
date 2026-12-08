@@ -50,7 +50,7 @@ function PrivacyText() {
         or the address you wrote from, and I will remove it.
       </p>
       <p>
-        Stored in your browser: your consent choice, the session ID (only if you accepted) and your character name.
+        Stored in your browser: your consent choice, the session ID (only if you accepted), your character name and your volume levels.
       </p>
     </>
   );

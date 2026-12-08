@@ -16,6 +16,7 @@ import {
   SkipBack,
   SkipForward,
   UserRound,
+  SlidersHorizontal,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import { usePortfolioStore } from '@/lib/store';
 import { getNearestObject, type RoomObject } from './room-objects';
 import { rooms, type DoorObject } from './rooms';
 import { VirtualJoystick } from './VirtualJoystick';
+import { VolumeMixer } from '@/components/VolumeMixer';
 import { shouldPlayIntro } from '@/features/intro/intro-gate';
 import { getMusicTrack, musicTracks, normalizeTrackIndex } from './music-tracks';
 
@@ -55,6 +57,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   const setCurrentTrackIndex = usePortfolioStore((state) => state.setCurrentTrackIndex);
   const trackIndex = normalizeTrackIndex(currentTrackIndex);
   const track = getMusicTrack(trackIndex);
+  const [mixerOpen, setMixerOpen] = useState(false);
 
   function changeTrack(direction: 1 | -1) {
     setCurrentTrackIndex((trackIndex + direction + musicTracks.length) % musicTracks.length);
@@ -88,7 +91,17 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
         <button aria-label="Next song" onClick={() => changeTrack(1)} type="button">
           <SkipForward size={17} />
         </button>
+        <button
+          aria-expanded={mixerOpen}
+          aria-label="Volume levels"
+          className={mixerOpen ? 'is-active' : ''}
+          onClick={() => setMixerOpen((open) => !open)}
+          type="button"
+        >
+          <SlidersHorizontal size={16} />
+        </button>
       </div>
+      {mixerOpen ? <VolumeMixer className="vinyl-mixer" /> : null}
     </aside>
   );
 }

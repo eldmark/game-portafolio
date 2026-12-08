@@ -10,6 +10,7 @@ import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallb
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { TechChips, TechIcon } from '@/lib/tech-icons';
+import { VolumeMixer } from '@/components/VolumeMixer';
 import { usePortfolioStore, type OverlayType, type RoomId } from '@/lib/store';
 
 const PokemonOverlay = lazy(() => import('@/features/pokemon/PokemonOverlay'));
@@ -894,6 +895,7 @@ function SettingsOverlay() {
       <p className="muted">
         Playlist loaded from local audio assets: Glownes, The Flow, and The Waves.
       </p>
+      <VolumeMixer />
     </OverlayShell>
   );
 }

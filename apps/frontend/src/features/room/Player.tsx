@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useTexture, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { joystick, setJoystickVector } from './input';
+import { playSfx } from './sfx';
 import { usePortfolioStore } from '@/lib/store';
 import { useCharacterStore } from '@/lib/character-store';
 import { rooms, type Collider } from './rooms';
@@ -294,6 +295,8 @@ export function Player() {
         animationTimerRef.current = 0;
 
         currentFrameRef.current++;
+        // a footstep on every other walk frame, one per foot
+        if (currentFrameRef.current % 2 === 0) playSfx('step');
       }
     } else {
       currentFrameRef.current = 0;
