@@ -1,18 +1,24 @@
 'use client';
 
 import { Link, useParams } from 'react-router-dom';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { m, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Download, Github, Linkedin, Mail } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Download, Github, Linkedin, Mail } from 'lucide-react';
 import { portfolioProjects, portfolioSkills, portfolioThemes, type Experience, type Project, type RoomTheme } from '@portfolio/shared';
 import { aboutProfile } from '@/lib/portfolio-fallback';
+import { TechChips, TechIcon, getTechIcon } from '@/lib/tech-icons';
+import { TrophyBadge } from '@/lib/trophy-style';
+import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { usePortfolioData } from '@/lib/usePortfolioData';
 import { LangSwitch } from '@/components/LangSwitch';
 import { i18n, useTranslation } from '@/i18n';
 import { useLocalized } from '@/i18n/useLocalized';
 import './recruiter.css';
 
-const sections = ['experience', 'work', 'skills', 'contact'] as const;
+const sections = ['work', 'experience', 'achievements', 'skills', 'contact'] as const;
+
+/** Headline results, each from a project in the content (see content.ts). */
+const impact = ['agrofarm', 'violethat', 'galaxy', 'bodega'] as const;
 
 // `highlight` and `year` are presentation details kept in the shared content,
 // so projects edited in the admin keep them as long as the slug matches.
@@ -191,6 +197,60 @@ function ArchiveList({ projects }: { projects: Project[] }) {
   );
 }
 
+/** The five CV tracks: what each covers, its core stack and how many projects back it. */
+function Tracks({ projects, onPick }: { projects: Project[]; onPick: (theme: RoomTheme) => void }) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  return (
+    <ul className="rp-tracks-grid">
+      {portfolioThemes.map((raw) => {
+        const theme = localized.theme(raw);
+        const count = projects.filter((p) => projectExtras.get(p.slug)?.themes.includes(theme.id)).length;
+        const stack = theme.skills.flatMap((line) => line.items).filter((item) => getTechIcon(item)).slice(0, 6);
+        return (
+          <li key={theme.id} style={{ '--track': theme.accent } as CSSProperties}>
+            <button onClick={() => onPick(theme.id)} type="button">
+              <span className="rp-track-title">{theme.title}</span>
+              <span className="rp-track-tagline">{theme.tagline}</span>
+              <span aria-hidden="true" className="rp-track-stack">
+                {stack.map((item) => (
+                  <TechIcon key={item} name={item} size={20} />
+                ))}
+              </span>
+              <span className="rp-track-count">
+                {t('recruiterPage.projectsCount', { count })} <ArrowRight aria-hidden="true" size={15} />
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Achievements() {
+  const { trophies } = useGoalsAndTrophies();
+  const localized = useLocalized();
+  const sorted = [...trophies].sort((a, b) => Date.parse(b.dateEarned) - Date.parse(a.dateEarned));
+  return (
+    <ul className="rp-achievements">
+      {sorted.map((raw) => {
+        const trophy = localized.trophy(raw);
+        return (
+          <li key={trophy.id}>
+            <TrophyBadge category={trophy.category} shape={trophy.icon} size={44} />
+            <div>
+              <h3>{trophy.title}</h3>
+              <p>{trophy.description}</p>
+            </div>
+            <span className="rp-mono rp-muted">{formatMonth(trophy.dateEarned)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function RecruiterPage() {
   const { sectionId } = useParams<{ sectionId?: string }>();
   const { t } = useTranslation();
@@ -223,11 +283,16 @@ export default function RecruiterPage() {
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.find((entry) => entry.isIntersecting);
-        if (visible) setActiveSection(visible.target.id);
+        if (!visible) return;
+        setActiveSection(visible.target.id);
+        // on phones the links scroll sideways: keep the current one in view
+        const link = document.querySelector<HTMLElement>(`.rp-bar nav a[href$="/${visible.target.id}"]`);
+        const nav = link?.parentElement;
+        if (link && nav) nav.scrollTo({ left: link.offsetLeft - nav.clientWidth / 2 + link.offsetWidth / 2 });
       },
       { rootMargin: '-35% 0px -60% 0px' },
     );
-    document.querySelectorAll<HTMLElement>('.rp-section[id]').forEach((s) => observer.observe(s));
+    document.querySelectorAll<HTMLElement>('.rp-section[id], .rp-contact-band').forEach((s) => observer.observe(s));
     return () => observer.disconnect();
   }, []);
 
@@ -244,7 +309,7 @@ export default function RecruiterPage() {
 
   return (
     <div className="rp">
-      <a className="rp-skip" href="#experience">
+      <a className="rp-skip" href="#work">
         {t('recruiterPage.skip')}
       </a>
       <header className="rp-bar">
@@ -270,34 +335,58 @@ export default function RecruiterPage() {
 
       <main className="rp-main">
         <section className="rp-hero" aria-labelledby="rp-name">
-          <h1 id="rp-name">{aboutProfile.name}</h1>
-          <p className="rp-lede">{localized.about.summary}</p>
-          <dl className="rp-facts">
-            <div>
-              <dt>{t('recruiterPage.now')}</dt>
-              <dd>{localized.about.role}</dd>
-            </div>
-            <div>
-              <dt>{t('recruiterPage.basedIn')}</dt>
-              <dd>{localized.about.location}</dd>
-            </div>
-            <div>
-              <dt>{t('recruiterPage.studying')}</dt>
-              <dd>{t('recruiterPage.studyingValue')}</dd>
-            </div>
-          </dl>
-          <p className="rp-actions">
-            <a className="rp-button" href="/resume.pdf" target="_blank" rel="noreferrer">
-              <Download size={17} aria-hidden="true" /> {t('recruiterPage.download')}
-            </a>
-            <a className="rp-text-link" href={`mailto:${aboutProfile.email}`}>
-              {aboutProfile.email}
-            </a>
-          </p>
+          <div className="rp-hero-copy">
+            <h1 id="rp-name">{aboutProfile.name}</h1>
+            <p className="rp-lede">{localized.about.summary}</p>
+            <dl className="rp-facts">
+              <div>
+                <dt>{t('recruiterPage.now')}</dt>
+                <dd>{localized.about.role}</dd>
+              </div>
+              <div>
+                <dt>{t('recruiterPage.basedIn')}</dt>
+                <dd>{localized.about.location}</dd>
+              </div>
+              <div>
+                <dt>{t('recruiterPage.studying')}</dt>
+                <dd>{t('recruiterPage.studyingValue')}</dd>
+              </div>
+            </dl>
+            <p className="rp-actions">
+              <a className="rp-button" href="/resume.pdf" target="_blank" rel="noreferrer">
+                <Download size={17} aria-hidden="true" /> {t('recruiterPage.download')}
+              </a>
+              <a aria-label="Email" className="rp-icon-link" href={`mailto:${aboutProfile.email}`}>
+                <Mail size={18} aria-hidden="true" />
+              </a>
+              <a aria-label="LinkedIn" className="rp-icon-link" href={aboutProfile.linkedin} rel="noreferrer" target="_blank">
+                <Linkedin size={18} aria-hidden="true" />
+              </a>
+              <a aria-label="GitHub" className="rp-icon-link" href={aboutProfile.github} rel="noreferrer" target="_blank">
+                <Github size={18} aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+          <img alt="" className="rp-portrait" src="/assets/Me/yo-400.webp" srcSet="/assets/Me/yo-400.webp 400w, /assets/Me/yo-760.webp 760w" sizes="(max-width: 760px) 40vw, 320px" />
         </section>
 
-        <Section id="experience" title={t('recruiterPage.experience')}>
-          <ExperienceList experiences={experiences} />
+        <ul aria-label={t('recruiterPage.impact')} className="rp-impact">
+          {impact.map((key) => (
+            <li key={key}>
+              <strong>{t(`recruiterPage.impactItems.${key}.value`)}</strong>
+              <span>{t(`recruiterPage.impactItems.${key}.label`)}</span>
+            </li>
+          ))}
+        </ul>
+
+        <Section id="tracks" title={t('recruiterPage.tracks')}>
+          <Tracks
+            onPick={(theme) => {
+              setTrack(theme);
+              document.getElementById('work')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+            }}
+            projects={projects}
+          />
         </Section>
 
         <Section id="work" title={t('recruiterPage.selectedWork')}>
@@ -321,37 +410,43 @@ export default function RecruiterPage() {
           ) : null}
         </Section>
 
+        <Section id="experience" title={t('recruiterPage.experience')}>
+          <ExperienceList experiences={experiences} />
+        </Section>
+
+        <Section id="achievements" title={t('recruiterPage.achievements')}>
+          <Achievements />
+        </Section>
+
         <Section id="skills" title={t('recruiterPage.skills')}>
           <dl className="rp-rows rp-skills">
             {orderedSkills.map((skill) => (
               <div className="rp-row rp-skill" key={skill.id}>
                 <dt>{skill.name}</dt>
-                <dd>{skill.appliedIn.join(' · ')}</dd>
+                <dd>
+                  <TechChips items={skill.appliedIn} label={skill.name} />
+                </dd>
               </div>
             ))}
           </dl>
         </Section>
 
-        <Section id="contact" title={t('recruiterPage.contact')}>
-          <p className="rp-contact-lede">{t('recruiterPage.contactLede')}</p>
-          <ul className="rp-contact">
-            <li>
-              <a href={`mailto:${aboutProfile.email}`}>
-                <Mail size={18} aria-hidden="true" /> {aboutProfile.email}
-              </a>
-            </li>
-            <li>
-              <a href={aboutProfile.linkedin} rel="noreferrer" target="_blank">
-                <Linkedin size={18} aria-hidden="true" /> linkedin.com/in/marco-diaz21
-              </a>
-            </li>
-            <li>
-              <a href={aboutProfile.github} rel="noreferrer" target="_blank">
-                <Github size={18} aria-hidden="true" /> github.com/eldmark
-              </a>
-            </li>
-          </ul>
-        </Section>
+        <section aria-labelledby="contact-title" className="rp-contact-band" id="contact">
+          <h2 id="contact-title">{t('recruiterPage.contactTitle')}</h2>
+          <p>{t('recruiterPage.contactLede')}</p>
+          <p className="rp-actions">
+            <a className="rp-button" href={`mailto:${aboutProfile.email}`}>
+              <Mail size={17} aria-hidden="true" /> {t('about.email')}
+            </a>
+            <a className="rp-button rp-button-ghost" href={aboutProfile.linkedin} rel="noreferrer" target="_blank">
+              <Linkedin size={17} aria-hidden="true" /> LinkedIn
+            </a>
+            <a className="rp-button rp-button-ghost" href={aboutProfile.github} rel="noreferrer" target="_blank">
+              <Github size={17} aria-hidden="true" /> GitHub
+            </a>
+          </p>
+          <p className="rp-contact-address">{aboutProfile.email}</p>
+        </section>
       </main>
 
       <footer className="rp-footer rp-mono">

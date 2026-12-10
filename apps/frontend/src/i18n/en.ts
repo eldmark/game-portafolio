@@ -282,6 +282,18 @@ export const en = {
   },
   devlog: { commits_one: '{{count}} commit', commits_other: '{{count}} commits' },
   recruiterPage: {
+    achievements: 'Achievements',
+    tracks: 'What I work on',
+    projectsCount_one: '{{count}} project',
+    projectsCount_other: '{{count}} projects',
+    impact: 'Results',
+    impactItems: {
+      agrofarm: { value: '95.43%', label: 'macro F1 classifying maize-leaf disease (NASA Space Apps)' },
+      violethat: { value: '−83%', label: 'CPU cycles in a Game Boy Advance raycaster' },
+      galaxy: { value: '12.47 ms', label: 'per frame in a CPU renderer written in Rust' },
+      bodega: { value: '3 → 0', label: 'high-severity vulnerabilities in a live e-commerce' },
+    },
+    contactTitle: 'Let’s talk',
     skip: 'Skip to content',
     sections: 'Sections',
     experience: 'Experience',
