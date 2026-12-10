@@ -67,7 +67,9 @@ services:
       - backend
     environment:
       NODE_ENV: development
-      VITE_API_URL: http://localhost:4000
+      # same-origin API through the Vite proxy (see vite.config.ts)
+      VITE_API_URL: /api
+      API_PROXY_TARGET: http://backend:4000
       # set to true if file changes are not picked up (e.g. Docker Desktop on macOS/Windows)
       CHOKIDAR_USEPOLLING: ${CHOKIDAR_USEPOLLING:-false}
     command:
