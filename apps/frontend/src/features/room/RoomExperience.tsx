@@ -456,6 +456,7 @@ export default function RoomExperience() {
   const [hasInteracted, setHasInteracted] = useState(false);
   const [nearestObject, setNearestObject] = useState<RoomInteractable | null>(null);
   const [overlayLoaded, setOverlayLoaded] = useState(false);
+  const projectOpen = usePortfolioStore((state) => state.openedProject !== null);
 
   useEffect(() => {
     recruiterModeRef.current = recruiterMode;
@@ -484,10 +485,11 @@ export default function RoomExperience() {
   }, [activeOverlay]);
 
   useEffect(() => {
-    if (activeOverlay) {
+    // the project page lives in the overlay bundle too
+    if (activeOverlay || projectOpen) {
       setOverlayLoaded(true);
     }
-  }, [activeOverlay]);
+  }, [activeOverlay, projectOpen]);
 
   const interact = useCallback(() => {
     if (!nearestObject || activeOverlay) return;
