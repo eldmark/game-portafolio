@@ -15,7 +15,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:sync-content": "node dist/scripts/sync-content.js"
+    "db:sync-content": "node dist/scripts/sync-content.js",
+    "test:coverage": "c8 node --test --import tsx \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@portfolio/shared": "0.1.0",
