@@ -2,7 +2,8 @@ import { Html } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import { portfolioProjects } from '@portfolio/shared';
 import { TechIcon } from '@/lib/tech-icons';
-import { usePortfolioStore } from '@/lib/store';
+import { useLocalized } from '@/i18n/useLocalized';
+import { originFromElement, usePortfolioStore } from '@/lib/store';
 import { room } from '../palette';
 import { DecorLight } from '../quality';
 import { Block, useCanvasTexture } from '../shared';
@@ -34,7 +35,12 @@ function paintDesktop(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.moveTo(0, h);
-    for (let x = 0; x <= w; x += 16) ctx.lineTo(x, h * (y + Math.sin(x * 0.012 + layer * 2) * a * 0.6 + Math.sin(x * 0.031 + layer) * a * 0.25));
+    for (let x = 0; x <= w; x += 16)
+      ctx.lineTo(
+        x,
+        h *
+          (y + Math.sin(x * 0.012 + layer * 2) * a * 0.6 + Math.sin(x * 0.031 + layer) * a * 0.25),
+      );
     ctx.lineTo(w, h);
     ctx.fill();
   });
@@ -59,28 +65,53 @@ function paintDesktop(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.beginPath();
   ctx.roundRect((w - dockW) / 2, h * 0.9, dockW, h * 0.085, 10);
   ctx.fill();
-  [room.cobalt, room.amber, room.sage, '#E07A5F', room.ice, room.slate, room.paper].forEach((c, i) => {
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.roundRect((w - dockW) / 2 + dockW * 0.06 + i * dockW * 0.13, h * 0.915, h * 0.055, h * 0.055, 5);
-    ctx.fill();
-  });
+  [room.cobalt, room.amber, room.sage, '#E07A5F', room.ice, room.slate, room.paper].forEach(
+    (c, i) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.roundRect(
+        (w - dockW) / 2 + dockW * 0.06 + i * dockW * 0.13,
+        h * 0.915,
+        h * 0.055,
+        h * 0.055,
+        5,
+      );
+      ctx.fill();
+    },
+  );
 }
 
 function FolderGlyph() {
   return (
     <svg aria-hidden="true" height="26" viewBox="0 0 24 24" width="26">
-      <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2H19.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill={room.amber} />
+      <path
+        d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2H19.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"
+        fill={room.amber}
+      />
     </svg>
   );
 }
 
-function DesktopIcon({ project }: { project: Project }) {
-  const [hovered, setHovered] = useState(false);
+function DesktopIcon({
+  project,
+  slugs,
+  interactive,
+}: {
+  project: Project;
+  slugs: string[];
+  interactive: boolean;
+}) {
+  const { project: localize } = useLocalized();
+  const [hoveredRaw, setHovered] = useState(false);
+  const hovered = hoveredRaw && interactive;
   const tech = project.stack[0];
   return (
     <button
-      onClick={() => usePortfolioStore.getState().openProject(project.slug)}
+      onClick={(event) =>
+        usePortfolioStore
+          .getState()
+          .openProject(project.slug, slugs, originFromElement(event.currentTarget))
+      }
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       style={{
@@ -93,8 +124,8 @@ function DesktopIcon({ project }: { project: Project }) {
         gap: 6,
         padding: '8px 4px 6px',
         borderRadius: 8,
-        cursor: 'pointer',
-        pointerEvents: 'auto',
+        cursor: interactive ? 'pointer' : 'default',
+        pointerEvents: interactive ? 'auto' : 'none',
         background: hovered ? 'rgba(71,118,191,0.5)' : 'transparent',
         outline: hovered ? '1px solid rgba(176,255,254,0.7)' : '1px solid transparent',
       }}
@@ -127,14 +158,25 @@ function DesktopIcon({ project }: { project: Project }) {
           WebkitBoxOrient: 'vertical',
         }}
       >
-        {project.title.split(' — ')[0]}
+        {localize(project)
+          .title.split(/\s[—–]\s|[—–]/)[0]
+          ?.trim()}
       </span>
     </button>
   );
 }
 
 function Screen() {
-  const projects = useMemo(() => portfolioProjects.filter((project) => project.themes.includes('fullstack')), []);
+  const projects = useMemo(
+    () => portfolioProjects.filter((project) => project.themes.includes('fullstack')),
+    [],
+  );
+  const slugs = useMemo(() => projects.map((project) => project.slug), [projects]);
+  const closeUp = usePortfolioStore((s) => s.activeOverlay === 'centerpiece');
+  const hidden = usePortfolioStore(
+    (s) =>
+      (s.activeOverlay !== null && s.activeOverlay !== 'centerpiece') || s.openedProject !== null,
+  );
   const texture = useCanvasTexture(720, 300, paintDesktop);
   return (
     <group position={[0, 0, 0.022]}>
@@ -142,28 +184,41 @@ function Screen() {
         <planeGeometry args={SCREEN} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
-      <Html occlude={false} position={[0, 0, 0.004]} scale={HTML_SCALE} transform zIndexRange={[10, 0]}>
-        <div
-          style={{
-            width: PX[0],
-            height: PX[1],
-            boxSizing: 'border-box',
-            padding: '30px 22px 52px',
-            display: 'grid',
-            gridAutoFlow: 'column',
-            gridTemplateRows: 'repeat(2, min-content)',
-            gridAutoColumns: 'min-content',
-            gap: '6px 8px',
-            alignContent: 'start',
-            justifyContent: 'start',
-            pointerEvents: 'none',
-          }}
+      {hidden ? null : (
+        <Html
+          occlude={false}
+          position={[0, 0, 0.004]}
+          scale={HTML_SCALE}
+          transform
+          zIndexRange={[10, 0]}
         >
-          {projects.map((project) => (
-            <DesktopIcon key={project.slug} project={project} />
-          ))}
-        </div>
-      </Html>
+          <div
+            style={{
+              width: PX[0],
+              height: PX[1],
+              boxSizing: 'border-box',
+              padding: '30px 22px 52px',
+              display: 'grid',
+              gridAutoFlow: 'column',
+              gridTemplateRows: 'repeat(2, min-content)',
+              gridAutoColumns: 'min-content',
+              gap: '6px 8px',
+              alignContent: 'start',
+              justifyContent: 'start',
+              pointerEvents: 'none',
+            }}
+          >
+            {projects.map((project) => (
+              <DesktopIcon
+                interactive={closeUp}
+                key={project.slug}
+                project={project}
+                slugs={slugs}
+              />
+            ))}
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -174,21 +229,55 @@ export function LinuxDesktop() {
       {/* desk */}
       <Block color={room.sandLight} position={[0, 0.98, 0]} radius={0.02} size={[1.5, 0.05, 0.7]} />
       {[-0.66, 0.66].map((x) => (
-        <Block color={room.metal} key={x} position={[x, 0.48, 0]} radius={0.015} size={[0.06, 0.96, 0.6]} />
+        <Block
+          color={room.metal}
+          key={x}
+          position={[x, 0.48, 0]}
+          radius={0.015}
+          size={[0.06, 0.96, 0.6]}
+        />
       ))}
       {/* ultrawide monitor */}
-      <group position={[0, 1.0, -0.14]}>
+      <group
+        onClick={(event) => {
+          if (usePortfolioStore.getState().activeOverlay === 'centerpiece') return;
+          event.stopPropagation();
+          usePortfolioStore.getState().setOverlay('centerpiece');
+        }}
+        position={[0, 1.0, -0.14]}
+      >
         <Block color={room.metal} position={[0, 0.015, 0]} radius={0.01} size={[0.3, 0.02, 0.18]} />
-        <Block color={room.metal} position={[0, 0.14, -0.03]} radius={0.01} size={[0.06, 0.26, 0.03]} />
+        <Block
+          color={room.metal}
+          position={[0, 0.14, -0.03]}
+          radius={0.01}
+          size={[0.06, 0.26, 0.03]}
+        />
         <group position={[0, 0.43, 0]}>
           <Block color="#20242E" radius={0.02} size={[SCREEN[0] + 0.05, SCREEN[1] + 0.05, 0.04]} />
           <Screen />
         </group>
       </group>
       {/* keyboard, mouse, mug, speaker */}
-      <Block color="#2C303B" position={[-0.05, 1.015, 0.2]} radius={0.008} size={[0.46, 0.02, 0.15]} />
-      <Block castShadow={false} color={room.slate} position={[-0.05, 1.027, 0.2]} radius={0.004} size={[0.42, 0.005, 0.11]} />
-      <Block color="#2C303B" position={[0.36, 1.017, 0.21]} radius={0.015} size={[0.06, 0.025, 0.1]} />
+      <Block
+        color="#2C303B"
+        position={[-0.05, 1.015, 0.2]}
+        radius={0.008}
+        size={[0.46, 0.02, 0.15]}
+      />
+      <Block
+        castShadow={false}
+        color={room.slate}
+        position={[-0.05, 1.027, 0.2]}
+        radius={0.004}
+        size={[0.42, 0.005, 0.11]}
+      />
+      <Block
+        color="#2C303B"
+        position={[0.36, 1.017, 0.21]}
+        radius={0.015}
+        size={[0.06, 0.025, 0.1]}
+      />
       <mesh position={[-0.6, 1.07, 0.18]}>
         <cylinderGeometry args={[0.04, 0.036, 0.09, 14]} />
         <meshStandardMaterial color={room.amber} roughness={0.6} />

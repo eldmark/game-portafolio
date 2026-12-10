@@ -101,7 +101,8 @@ function themedRoom(theme: RoomTheme): RoomDefinition {
         id: `${theme}-centerpiece`,
         label: look.centerpiece,
         hint: `Open the ${content.room} stack`,
-        overlay: 'theme',
+        // the data room keeps its dashboard as a link to the board; the others open as a close-up
+        overlay: theme === 'data' ? 'theme' : 'centerpiece',
         position: [2.0, 0.9, -1.6],
         size: [1.5, 1.8, 1.2],
         interactionDistance: 1.45,
@@ -169,7 +170,7 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         id: 'projects',
         label: 'Project Board',
         hint: 'Inspect project architecture',
-        overlay: 'projects',
+        overlay: 'posters',
         position: [0, 1.55, -3.5],
         size: [2.4, 1.4, 0.18],
         interactionDistance: 1.65,

@@ -1,9 +1,11 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { portfolioProjects, type ProjectContent } from '@portfolio/shared';
-import { useMemo, useRef, useState } from 'react';
+import { portfolioProjects } from '@portfolio/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { usePortfolioStore } from '@/lib/store';
+import { useLang } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
+import { originFromElement, usePortfolioStore } from '@/lib/store';
 import { room } from '../palette';
 import { DecorLight } from '../quality';
 import { Block, useCanvasTexture } from '../shared';
@@ -12,6 +14,7 @@ import { Block, useCanvasTexture } from '../shared';
    Each cartridge is one project of the systems theme. */
 
 const projects = portfolioProjects.filter((p) => p.themes.includes('systems'));
+const slugs = projects.map((p) => p.slug);
 
 // one label colour per cartridge, cycled from the room palette
 const LABELS = [room.amber, room.cobalt, room.ice, room.sage, room.amberDeep, room.slate];
@@ -25,44 +28,122 @@ const cartPinsGeo = new THREE.BoxGeometry(CART_W * 0.7, 0.025, CART_D * 0.7);
 const cartBodyMat = new THREE.MeshStandardMaterial({ color: room.umberDeep, roughness: 0.7 });
 const cartPinsMat = new THREE.MeshStandardMaterial({ color: room.amberDeep, roughness: 0.4, metalness: 0.5 });
 
-function Cartridge({ project, color, position }: { project: ProjectContent; color: string; position: [number, number, number] }) {
-  const group = useRef<THREE.Group>(null);
-  const [hovered, setHovered] = useState(false);
+function Cartridge({ color, position }: { color: string; position: [number, number, number] }) {
   const labelMat = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color, emissiveIntensity: 0.15 }), [color]);
-  useFrame((_, delta) => {
-    const g = group.current;
-    if (!g) return;
-    g.position.y = THREE.MathUtils.damp(g.position.y, position[1] + (hovered ? 0.05 : 0), 10, delta);
-    g.position.z = THREE.MathUtils.damp(g.position.z, position[2] + (hovered ? 0.03 : 0), 10, delta);
-  });
   return (
-    <group
-      onClick={(event) => {
-        event.stopPropagation();
-        usePortfolioStore.getState().openProject(project.slug);
-      }}
-      onPointerOut={() => {
-        setHovered(false);
-        document.body.style.cursor = '';
-      }}
-      onPointerOver={(event) => {
-        event.stopPropagation();
-        setHovered(true);
-        document.body.style.cursor = 'pointer';
-      }}
-      position={position}
-      ref={group}
-      rotation={[-0.12, 0, 0]}
-    >
+    <group position={position} rotation={[-0.12, 0, 0]}>
       <mesh geometry={cartBodyGeo} material={cartBodyMat} position={[0, CART_H / 2, 0]} />
       <mesh geometry={cartLabelGeo} material={labelMat} position={[0, CART_H * 0.58, CART_D / 2 + 0.002]} />
       <mesh geometry={cartPinsGeo} material={cartPinsMat} position={[0, 0.0125, 0]} />
-      {hovered ? (
-        <Html center position={[0, CART_H + 0.08, 0.02]} zIndexRange={[20, 0]}>
-          <div className="world-marker-label">{project.title.split(' — ')[0]}</div>
-        </Html>
-      ) : null}
     </group>
+  );
+}
+
+const FONT = '"Press Start 2P", "JetBrains Mono Variable", monospace';
+const FOLDER_COLORS = ['#f2b84b', '#6aa8d8', '#9fd8e0', '#9cc08a', '#d98c4a', '#a8a3c8'];
+const HEADER = { en: 'SELECT PROJECT', es: 'ELIGE UN PROYECTO' } as const;
+const CSS = `
+@keyframes gc-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.gc-menu button{all:unset;box-sizing:border-box;cursor:pointer}
+.gc-cursor{animation:gc-blink 0.9s steps(1) infinite}
+`;
+
+function PixelFolder({ color }: { color: string }) {
+  return (
+    <svg height="52" shapeRendering="crispEdges" style={{ imageRendering: 'pixelated' }} viewBox="0 0 16 13" width="64">
+      <rect fill="#0b1f21" height="13" width="16" x="0" y="2" />
+      <rect fill="#0b1f21" height="3" width="7" x="0" y="0" />
+      <rect fill={color} height="2" width="5" x="1" y="1" />
+      <rect fill={color} height="10" width="14" x="1" y="3" />
+      <rect fill="#ffffff" height="1" opacity="0.45" width="14" x="1" y="3" />
+      <rect fill="#000000" height="2" opacity="0.25" width="14" x="1" y="11" />
+    </svg>
+  );
+}
+
+function ConsoleMenu() {
+  const lang = useLang();
+  const { project: localize } = useLocalized();
+  const [sel, setSel] = useState(0);
+  const selRef = useRef(0);
+  selRef.current = sel;
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const open = (i: number) => {
+    const el = refs.current[i];
+    usePortfolioStore.getState().openProject(projects[i]!.slug, slugs, originFromElement(el));
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const st = usePortfolioStore.getState();
+      if (st.activeOverlay !== 'centerpiece' || st.openedProject) return;
+      const n = projects.length;
+      if (event.key === 'ArrowRight') setSel((v) => (v + 1) % n);
+      else if (event.key === 'ArrowLeft') setSel((v) => (v - 1 + n) % n);
+      else if (event.key === 'ArrowDown') setSel((v) => Math.min(n - 1, v + 2));
+      else if (event.key === 'ArrowUp') setSel((v) => Math.max(0, v - 2));
+      else if (event.key === 'Enter') {
+        event.preventDefault();
+        open(selRef.current);
+      } else return;
+      if (event.key.startsWith('Arrow')) event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div
+      className="gc-menu"
+      style={{
+        position: 'relative', width: 500, height: 380, boxSizing: 'border-box', padding: '22px 30px', background: '#12383b',
+        color: '#d6f4f2', fontFamily: FONT, imageRendering: 'pixelated', overflow: 'hidden', userSelect: 'none',
+      }}
+    >
+      <style>{CSS}</style>
+      <div style={{ color: '#f2b84b', fontSize: 15, letterSpacing: 1, textAlign: 'center' }}>{HEADER[lang]}</div>
+      <div style={{ height: 4, background: '#f2b84b', margin: '12px 0 18px', opacity: 0.8 }} />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px 18px' }}>
+        {projects.map((p, i) => {
+          const active = i === sel;
+          return (
+            <button
+              key={p.slug}
+              onClick={(event) => {
+                setSel(i);
+                usePortfolioStore.getState().openProject(p.slug, slugs, originFromElement(event.currentTarget));
+              }}
+              onPointerEnter={() => setSel(i)}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px', minHeight: 72,
+                background: active ? 'rgba(242,184,75,0.16)' : 'transparent',
+                outline: active ? '3px solid #f2b84b' : '3px solid transparent',
+              }}
+              type="button"
+            >
+              <span className={active ? 'gc-cursor' : undefined} style={{ color: '#f2b84b', fontSize: 14, width: 14, visibility: active ? 'visible' : 'hidden' }}>▶</span>
+              <PixelFolder color={FOLDER_COLORS[i % FOLDER_COLORS.length]!} />
+              <span style={{ fontSize: 11, lineHeight: 1.45, color: active ? '#ffffff' : '#9fd8e0', overflowWrap: 'anywhere' }}>
+                {localize(p).title.split(/\s+[—–]\s+/)[0]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0 2px, transparent 2px 4px)' }} />
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', boxShadow: 'inset 0 0 60px rgba(0,0,0,0.55)' }} />
+    </div>
+  );
+}
+
+function MenuHtml() {
+  const visible = usePortfolioStore((s) => s.activeOverlay === 'centerpiece' && s.openedProject === null);
+  if (!visible) return null;
+  return (
+    <Html occlude={false} position={[0, 0, 0.006]} scale={0.0412} transform zIndexRange={[20, 0]}>
+      <ConsoleMenu />
+    </Html>
   );
 }
 
@@ -127,8 +208,18 @@ export function GameConsole() {
     if (led.current) led.current.emissiveIntensity = 1.2 + 0.6 * Math.sin(clock.elapsedTime * 3);
   });
 
+  const closeUp = usePortfolioStore((s) => s.activeOverlay === 'centerpiece');
   return (
-    <group>
+    <group
+      onClick={
+        closeUp
+          ? undefined
+          : (event) => {
+              event.stopPropagation();
+              usePortfolioStore.getState().setOverlay('centerpiece');
+            }
+      }
+    >
       {/* TV stand */}
       <Block color={room.wainscot} position={[0, 0.2, 0]} size={[1.5, 0.4, 0.62]} />
       <Block color={room.umberDeep} position={[-0.38, 0.2, 0.311]} size={[0.62, 0.26, 0.01]} />
@@ -143,6 +234,7 @@ export function GameConsole() {
         <Block color={room.umberDeep} position={[0, 0.32, 0.206]} size={[0.6, 0.46, 0.02]} />
         <group position={[0, 0.32, 0.222]}>
           <Screen />
+          <MenuHtml />
         </group>
         <Block color={room.umberDeep} position={[0.31, 0.12, 0.215]} size={[0.05, 0.05, 0.02]} />
         <Block color={room.umberDeep} position={[0.31, 0.2, 0.215]} size={[0.05, 0.05, 0.02]} />
@@ -189,12 +281,7 @@ export function GameConsole() {
         const row = Math.floor(i / 3);
         const col = i % 3;
         return (
-          <Cartridge
-            color={LABELS[i % LABELS.length]!}
-            key={project.slug}
-            position={[0.45 + (col - 1) * 0.21, 0.6325 + row * 0.4, -0.2]}
-            project={project}
-          />
+          <Cartridge color={LABELS[i % LABELS.length]!} key={project.slug} position={[0.45 + (col - 1) * 0.21, 0.6325 + row * 0.4, -0.2]} />
         );
       })}
     </group>
