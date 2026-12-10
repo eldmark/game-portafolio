@@ -1,6 +1,6 @@
 {
   "name": "interactive-portfolio-room",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "A full-stack interactive portfolio presented as an explorable room game.",
   "workspaces": [

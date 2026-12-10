@@ -1,6 +1,6 @@
 {
   "name": "@portfolio/backend",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
@@ -19,7 +19,7 @@
     "test:coverage": "c8 node --test --import tsx \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@portfolio/shared": "0.1.0",
+    "@portfolio/shared": "2.0.0",
     "@prisma/client": "^5.13.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
