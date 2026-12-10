@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { portfolioProjects, portfolioThemes, type RoomTheme, type ThemeContent } from '@portfolio/shared';
 import { FairyLights, PottedPlant } from './MainRoomProps';
+import { useLang, type Lang } from '@/i18n';
+import { localizer } from '@/i18n/useLocalized';
 import { room } from './palette';
 import { DecorLight } from './quality';
 import { Block, seeded, useCanvasTexture } from './shared';
@@ -38,8 +40,12 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   if (line && lines < maxLines) ctx.fillText(line, x, y + lines * lineHeight);
 }
 
-function paintProjectWall(theme: ThemeContent) {
-  const projects = portfolioProjects.filter((project) => project.themes.includes(theme.id)).slice(0, 6);
+function paintProjectWall(theme: ThemeContent, lang: Lang) {
+  const local = localizer(lang);
+  const projects = portfolioProjects
+    .filter((project) => project.themes.includes(theme.id))
+    .slice(0, 6)
+    .map((project) => local.project(project));
   return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#EDE4D6';
     ctx.fillRect(0, 0, w, h);
@@ -81,9 +87,11 @@ function paintProjectWall(theme: ThemeContent) {
   };
 }
 
-function ProjectWall({ theme }: { theme: ThemeContent }) {
-  const paint = useMemo(() => paintProjectWall(theme), [theme]);
-  const texture = useCanvasTexture(1280, 640, paint, theme.id);
+function ProjectWall({ theme: baseTheme }: { theme: ThemeContent }) {
+  const lang = useLang();
+  const theme = useMemo(() => localizer(lang).theme(baseTheme), [baseTheme, lang]);
+  const paint = useMemo(() => paintProjectWall(theme, lang), [theme, lang]);
+  const texture = useCanvasTexture(1280, 640, paint, `${theme.id}-${lang}`);
   return (
     <group position={[PROJECT_WALL_X, 1.62, BACK_WALL_Z + 0.06]}>
       <Block color={room.umberDeep} castShadow={false} radius={0.03} size={[3.1, 1.62, 0.06]} />

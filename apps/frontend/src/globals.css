@@ -479,6 +479,7 @@ code {
   top: 16px;
   left: 50%;
   display: flex;
+  width: max-content;
   max-width: calc(100vw - 32px);
   transform: translateX(-50%);
   gap: 8px;
@@ -3381,4 +3382,80 @@ code {
 .trophy-shape-picker label:has(input:focus-visible) {
   outline: 2px solid var(--color-amber);
   outline-offset: 2px;
+}
+
+/* ── Language switch: "EN | ES" ───────────────────────── */
+.lang-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel-low);
+  font-family: var(--font-mono);
+}
+
+.lang-switch button {
+  min-width: 36px;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.lang-switch button + button {
+  border-left: 1px solid var(--line);
+}
+
+.lang-switch button:hover {
+  color: var(--text);
+  background: var(--panel-strong);
+}
+
+.lang-switch button[aria-pressed='true'] {
+  background: var(--color-amber);
+  color: var(--color-ink);
+}
+
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--color-cobalt-ink);
+  outline-offset: -2px;
+}
+
+/* inside the room's recruiter bar: same height as its buttons */
+.lang-switch-hud {
+  border-color: var(--line);
+}
+
+.lang-switch-hud button {
+  min-height: 28px;
+  padding: 0 8px;
+}
+
+.entry-screen {
+  position: relative;
+}
+
+.entry-lang {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  right: 16px;
+}
+
+.setting-row-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }

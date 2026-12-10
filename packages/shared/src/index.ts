@@ -221,3 +221,4 @@ export type ApiItemResponse<T> = {
   data: T;
 };
 export * from './content.js';
+export * from './content.es.js';

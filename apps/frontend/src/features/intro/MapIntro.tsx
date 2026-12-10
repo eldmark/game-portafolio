@@ -1,5 +1,6 @@
 import { m } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useTranslation } from '@/i18n';
 import { guatemalaCity, guatemalaPath, MAP_HEIGHT, MAP_WIDTH, neighborPaths } from './guatemala-map';
 import { SEEN_KEY } from './intro-gate';
 
@@ -14,34 +15,36 @@ const views = [
   `${cityX - 120} ${cityY - 102} 240 204`,
 ];
 
-const captions = [
-  { at: 0, kicker: 'Central America', title: '' },
-  { at: 1.0, kicker: 'Guatemala', title: 'Where the room is' },
-  { at: 2.1, kicker: '14.63° N · 90.51° W', title: 'Guatemala City' },
-];
+const captionTimes = [0, 1.0, 2.1];
 
 // graticule every 2°, matching the projection of guatemala-map.ts (95.5°W–81.5°W, 21°N–9.5°N)
 const unitsPerDegree = MAP_HEIGHT / 11.5;
 const kx = Math.cos((15 * Math.PI) / 180);
 const project = (lon: number, lat: number): [number, number] => [(lon + 95.5) * kx * unitsPerDegree, (21 - lat) * unitsPerDegree];
 const countryLabels = [
-  { name: 'México', at: project(-93.6, 17.4) },
-  { name: 'Belize', at: project(-88.75, 17.3) },
-  { name: 'Honduras', at: project(-86.7, 14.75) },
-  { name: 'El Salvador', at: project(-89.3, 13.55) },
-  { name: 'Nicaragua', at: project(-85.2, 12.8) },
-  { name: 'Guatemala', at: project(-90.35, 15.75) },
+  { id: 'mexico', at: project(-93.6, 17.4) },
+  { id: 'belize', at: project(-88.75, 17.3) },
+  { id: 'honduras', at: project(-86.7, 14.75) },
+  { id: 'elSalvador', at: project(-89.3, 13.55) },
+  { id: 'nicaragua', at: project(-85.2, 12.8) },
+  { id: 'guatemala', at: project(-90.35, 15.75) },
 ];
 const meridians = Array.from({ length: 7 }, (_, i) => (-94 + i * 2 + 95.5) * kx * unitsPerDegree);
 const parallels = Array.from({ length: 6 }, (_, i) => (21 - (10 + i * 2)) * unitsPerDegree);
 
 export default function MapIntro({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const captions = [
+    { kicker: t('intro.centralAmerica'), title: '' },
+    { kicker: t('intro.guatemala'), title: t('intro.whereRoom') },
+    { kicker: '14.63° N · 90.51° W', title: t('intro.city') },
+  ];
   const [caption, setCaption] = useState(0);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     window.sessionStorage.setItem(SEEN_KEY, 'true');
-    const timers = captions.slice(1).map((item, i) => window.setTimeout(() => setCaption(i + 1), item.at * 1000));
+    const timers = captionTimes.slice(1).map((at, i) => window.setTimeout(() => setCaption(i + 1), at * 1000));
     timers.push(window.setTimeout(() => setLeaving(true), DURATION * 1000));
     const skip = () => setLeaving(true);
     window.addEventListener('keydown', skip);
@@ -56,7 +59,7 @@ export default function MapIntro({ onDone }: { onDone: () => void }) {
   return (
     <m.div
       animate={leaving ? { opacity: 0, scale: 1.08 } : { opacity: 1, scale: 1 }}
-      aria-label="Intro: zooming into Guatemala"
+      aria-label={t('intro.label')}
       className="map-intro"
       initial={{ opacity: 0 }}
       onAnimationComplete={() => {
@@ -93,8 +96,8 @@ export default function MapIntro({ onDone }: { onDone: () => void }) {
         />
         <m.g animate={{ opacity: [1, 1, 0] }} transition={{ duration: 1.4, times: [0, 0.6, 1] }}>
           {countryLabels.map((label) => (
-            <text className={label.name === 'Guatemala' ? 'map-intro-label is-home' : 'map-intro-label'} key={label.name} textAnchor="middle" x={label.at[0]} y={label.at[1]}>
-              {label.name}
+            <text className={label.id === 'guatemala' ? 'map-intro-label is-home' : 'map-intro-label'} key={label.id} textAnchor="middle" x={label.at[0]} y={label.at[1]}>
+              {t(`intro.countries.${label.id}`)}
             </text>
           ))}
         </m.g>
@@ -125,7 +128,7 @@ export default function MapIntro({ onDone }: { onDone: () => void }) {
         }}
         type="button"
       >
-        Skip intro
+        {t('intro.skip')}
       </button>
     </m.div>
   );

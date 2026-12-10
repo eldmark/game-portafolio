@@ -7,14 +7,12 @@ import { ArrowUpRight, Download, Github, Linkedin, Mail } from 'lucide-react';
 import { portfolioProjects, portfolioSkills, portfolioThemes, type Experience, type Project, type RoomTheme } from '@portfolio/shared';
 import { aboutProfile } from '@/lib/portfolio-fallback';
 import { usePortfolioData } from '@/lib/usePortfolioData';
+import { LangSwitch } from '@/components/LangSwitch';
+import { i18n, useTranslation } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
 import './recruiter.css';
 
-const sections = [
-  { id: 'experience', label: 'Experience' },
-  { id: 'work', label: 'Work' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'contact', label: 'Contact' },
-] as const;
+const sections = ['experience', 'work', 'skills', 'contact'] as const;
 
 // `highlight` and `year` are presentation details kept in the shared content,
 // so projects edited in the admin keep them as long as the slug matches.
@@ -23,8 +21,8 @@ const projectExtras = new Map(portfolioProjects.map((p) => [p.slug, p]));
 const skillRank = new Map(portfolioSkills.map((skill, index) => [skill.name, index]));
 
 function formatMonth(value: string | null) {
-  if (!value) return 'Now';
-  return new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+  if (!value) return i18n.t('time.now');
+  return new Intl.DateTimeFormat(i18n.language, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(value),
   );
 }
@@ -60,9 +58,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 function ExperienceList({ experiences }: { experiences: Experience[] }) {
-  const sorted = [...experiences].sort(
-    (a, b) => Date.parse(b.startDate) - Date.parse(a.startDate),
-  );
+  const localized = useLocalized();
+  const sorted = [...experiences]
+    .sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate))
+    .map((experience) => localized.experience(experience));
   return (
     <ol className="rp-rows">
       {sorted.map((experience) => (
@@ -114,25 +113,29 @@ function MediaFrame({ project }: { project: Project }) {
 }
 
 function ProjectLinks({ project }: { project: Project }) {
+  const { t } = useTranslation();
   if (!project.githubUrl && !project.liveUrl) return null;
   return (
     <p className="rp-links">
       {project.liveUrl ? (
         <a href={project.liveUrl} rel="noreferrer" target="_blank">
-          Live site <ArrowUpRight size={14} aria-hidden="true" />
+          {t('recruiterPage.liveSite')} <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       ) : null}
       {project.githubUrl ? (
         <a href={project.githubUrl} rel="noreferrer" target="_blank">
-          Code <ArrowUpRight size={14} aria-hidden="true" />
+          {t('recruiterPage.code')} <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       ) : null}
     </p>
   );
 }
 
-function FeaturedProject({ project }: { project: Project }) {
-  const extra = projectExtras.get(project.slug);
+function FeaturedProject({ project: raw }: { project: Project }) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const project = localized.project(raw);
+  const extra = localized.extra(project.slug);
   return (
     <article className="rp-work">
       <MediaFrame project={project} />
@@ -144,7 +147,7 @@ function FeaturedProject({ project }: { project: Project }) {
         {extra?.highlight ? <p className="rp-highlight">{extra.highlight}</p> : null}
         <p>{project.description}</p>
         <details className="rp-details">
-          <summary>How it works</summary>
+          <summary>{t('recruiterPage.howItWorks')}</summary>
           <p>{project.architecture}</p>
           <ul>
             {project.challenges.map((challenge) => (
@@ -159,10 +162,12 @@ function FeaturedProject({ project }: { project: Project }) {
 }
 
 function ArchiveList({ projects }: { projects: Project[] }) {
+  const localized = useLocalized();
   return (
     <ul className="rp-rows rp-archive">
-      {projects.map((project) => {
-        const extra = projectExtras.get(project.slug);
+      {projects.map((raw) => {
+        const project = localized.project(raw);
+        const extra = localized.extra(project.slug);
         const href = project.liveUrl ?? project.githubUrl;
         const title = href ? (
           <a href={href} rel="noreferrer" target="_blank">
@@ -188,6 +193,8 @@ function ArchiveList({ projects }: { projects: Project[] }) {
 
 export default function RecruiterPage() {
   const { sectionId } = useParams<{ sectionId?: string }>();
+  const { t } = useTranslation();
+  const localized = useLocalized();
   const { projects, skills, experiences } = usePortfolioData();
   const reduceMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState('');
@@ -206,10 +213,10 @@ export default function RecruiterPage() {
 
   const orderedSkills = useMemo(
     () =>
-      [...skills].sort(
-        (a, b) => (skillRank.get(a.name) ?? Infinity) - (skillRank.get(b.name) ?? Infinity),
-      ),
-    [skills],
+      [...skills]
+        .sort((a, b) => (skillRank.get(a.name) ?? Infinity) - (skillRank.get(b.name) ?? Infinity))
+        .map((skill) => localized.skill(skill)),
+    [skills, localized],
   );
 
   useEffect(() => {
@@ -238,49 +245,50 @@ export default function RecruiterPage() {
   return (
     <div className="rp">
       <a className="rp-skip" href="#experience">
-        Skip to content
+        {t('recruiterPage.skip')}
       </a>
       <header className="rp-bar">
         <Link className="rp-bar-name" to="/">
           Marco Díaz
         </Link>
-        <nav aria-label="Sections">
+        <nav aria-label={t('recruiterPage.sections')}>
           {sections.map((section) => (
             <Link
-              aria-current={activeSection === section.id ? 'true' : undefined}
-              key={section.id}
-              to={`/recruiter/${section.id}`}
+              aria-current={activeSection === section ? 'true' : undefined}
+              key={section}
+              to={`/recruiter/${section}`}
             >
-              {section.label}
+              {t(`recruiterPage.${section}`)}
             </Link>
           ))}
           <Link className="rp-bar-room" to="/">
-            Room
+            {t('recruiterPage.room')}
           </Link>
         </nav>
+        <LangSwitch className="rp-lang" />
       </header>
 
       <main className="rp-main">
         <section className="rp-hero" aria-labelledby="rp-name">
           <h1 id="rp-name">{aboutProfile.name}</h1>
-          <p className="rp-lede">{aboutProfile.summary}</p>
+          <p className="rp-lede">{localized.about.summary}</p>
           <dl className="rp-facts">
             <div>
-              <dt>Now</dt>
-              <dd>{aboutProfile.role}</dd>
+              <dt>{t('recruiterPage.now')}</dt>
+              <dd>{localized.about.role}</dd>
             </div>
             <div>
-              <dt>Based in</dt>
-              <dd>{aboutProfile.location}</dd>
+              <dt>{t('recruiterPage.basedIn')}</dt>
+              <dd>{localized.about.location}</dd>
             </div>
             <div>
-              <dt>Studying</dt>
-              <dd>Computer Science, Universidad del Valle de Guatemala</dd>
+              <dt>{t('recruiterPage.studying')}</dt>
+              <dd>{t('recruiterPage.studyingValue')}</dd>
             </div>
           </dl>
           <p className="rp-actions">
             <a className="rp-button" href="/resume.pdf" target="_blank" rel="noreferrer">
-              <Download size={17} aria-hidden="true" /> Download resume
+              <Download size={17} aria-hidden="true" /> {t('recruiterPage.download')}
             </a>
             <a className="rp-text-link" href={`mailto:${aboutProfile.email}`}>
               {aboutProfile.email}
@@ -288,13 +296,13 @@ export default function RecruiterPage() {
           </p>
         </section>
 
-        <Section id="experience" title="Experience">
+        <Section id="experience" title={t('recruiterPage.experience')}>
           <ExperienceList experiences={experiences} />
         </Section>
 
-        <Section id="work" title="Selected work">
-          <div aria-label="Filter projects by track" className="rp-tracks" role="group">
-            {[{ id: 'all' as const, label: 'All' }, ...portfolioThemes.map((theme) => ({ id: theme.id, label: theme.title.replace(/ (Software )?(Engineer|Analyst)$/, '') }))].map((item) => (
+        <Section id="work" title={t('recruiterPage.selectedWork')}>
+          <div aria-label={t('recruiterPage.filter')} className="rp-tracks" role="group">
+            {[{ id: 'all' as const, label: t('recruiterPage.all') }, ...portfolioThemes.map((theme) => ({ id: theme.id, label: localized.shortTitle(localized.theme(theme).title) }))].map((item) => (
               <button aria-pressed={track === item.id} key={item.id} onClick={() => setTrack(item.id)} type="button">
                 {item.label}
               </button>
@@ -307,13 +315,13 @@ export default function RecruiterPage() {
           </div>
           {archive.length ? (
             <>
-              <h3 className="rp-subhead">More projects</h3>
+              <h3 className="rp-subhead">{t('recruiterPage.more')}</h3>
               <ArchiveList projects={archive} />
             </>
           ) : null}
         </Section>
 
-        <Section id="skills" title="Skills">
+        <Section id="skills" title={t('recruiterPage.skills')}>
           <dl className="rp-rows rp-skills">
             {orderedSkills.map((skill) => (
               <div className="rp-row rp-skill" key={skill.id}>
@@ -324,10 +332,8 @@ export default function RecruiterPage() {
           </dl>
         </Section>
 
-        <Section id="contact" title="Contact">
-          <p className="rp-contact-lede">
-            I usually answer within a day. Email works best.
-          </p>
+        <Section id="contact" title={t('recruiterPage.contact')}>
+          <p className="rp-contact-lede">{t('recruiterPage.contactLede')}</p>
           <ul className="rp-contact">
             <li>
               <a href={`mailto:${aboutProfile.email}`}>
@@ -350,7 +356,7 @@ export default function RecruiterPage() {
 
       <footer className="rp-footer rp-mono">
         <span>© {new Date().getFullYear()} Marco Díaz</span>
-        <Link to="/">Prefer the long way? Walk through the room →</Link>
+        <Link to="/">{t('recruiterPage.walk')}</Link>
       </footer>
     </div>
   );

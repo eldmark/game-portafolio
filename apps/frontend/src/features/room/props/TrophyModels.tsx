@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { Trophy } from '@portfolio/shared';
 import { usePortfolioStore } from '@/lib/store';
+import { useLocalized } from '@/i18n/useLocalized';
 import { trophyStyle, type TrophyShape } from '@/lib/trophy-style';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { room } from './palette';
@@ -171,6 +172,7 @@ const SLOTS = [-0.55, 0, 0.55];
 /** The archive's trophy shelf, filled from the same trophies the list shows (first nine). */
 export function ShelfTrophies() {
   const { trophies } = useGoalsAndTrophies();
+  const localized = useLocalized();
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   return (
     <>
@@ -180,7 +182,7 @@ export function ShelfTrophies() {
         return (
           <group key={trophy.id}>
             <TrophyModel highlighted={trophy.id === focusedItem} position={[-0.04, row + 0.02, slot]} trophy={trophy} />
-            <Plaque position={[-0.216, row - 0.028, slot]} title={trophy.title} />
+            <Plaque position={[-0.216, row - 0.028, slot]} title={localized.trophy(trophy).title} />
           </group>
         );
       })}

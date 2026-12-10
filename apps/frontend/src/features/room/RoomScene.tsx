@@ -6,6 +6,8 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useDayPhase, type DayPhase } from '@/lib/time-of-day';
 import { usePortfolioStore, type RoomId } from '@/lib/store';
+import { useTranslation } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
 import { Player } from './Player';
 import { getFocusView } from './focus';
 import { rooms, type DoorObject, type RoomDefinition } from './rooms';
@@ -75,6 +77,7 @@ function InteractionLabels({
   hint: string;
   onOpen: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <Html center position={[position[0], 0.75, position[2]]}>
@@ -82,7 +85,7 @@ function InteractionLabels({
       </Html>
       <Html center position={[position[0], 0.12, position[2]]}>
         <button className="world-prompt" onClick={onOpen} type="button">
-          E · {hint}
+          {t('hud.prompt', { hint })}
         </button>
       </Html>
     </>
@@ -105,6 +108,7 @@ function InteractableObject({
   ];
 
   const panelOpen = usePortfolioStore((state) => state.activeOverlay !== null);
+  const localized = useLocalized();
 
   return (
     <group>
@@ -117,7 +121,7 @@ function InteractableObject({
       )}
       <FloorMarker active={active} position={markerPosition} />
       {active && !panelOpen ? (
-        <InteractionLabels hint={object.hint} label={object.label} onOpen={onOpen} position={markerPosition} />
+        <InteractionLabels hint={localized.worldHint(object)} label={localized.worldLabel(object)} onOpen={onOpen} position={markerPosition} />
       ) : null}
     </group>
   );
@@ -127,6 +131,7 @@ function DoorInteractable({ door, active }: { door: DoorObject; active: boolean 
   const setRoom = usePortfolioStore((state) => state.setRoom);
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
   const panelOpen = usePortfolioStore((state) => state.activeOverlay !== null);
+  const localized = useLocalized();
   const onOpen = () => (door.picker ? setOverlay('rooms') : setRoom(door.targetRoom));
   const markerPosition: [number, number, number] = door.markerPosition ?? [
     door.position[0],
@@ -164,7 +169,7 @@ function DoorInteractable({ door, active }: { door: DoorObject; active: boolean 
       </group>
       <FloorMarker active={active} position={markerPosition} />
       {active && !panelOpen ? (
-        <InteractionLabels hint={door.hint} label={door.label} onOpen={onOpen} position={markerPosition} />
+        <InteractionLabels hint={localized.worldHint(door)} label={localized.worldLabel(door)} onOpen={onOpen} position={markerPosition} />
       ) : null}
     </group>
   );

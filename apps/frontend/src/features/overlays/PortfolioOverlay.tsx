@@ -6,7 +6,7 @@ import { AnimatePresence, m, type MotionStyle } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
 import { portfolioProjects, portfolioThemes, portfolioTrophies, type Experience, type Project, type RoomTheme, type Skill, type Trophy as TrophyItem } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
-import { aboutProfile, futureIdeas } from '@/lib/portfolio-fallback';
+import { aboutProfile } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { TechChips, TechIcon, getTechIcon } from '@/lib/tech-icons';
@@ -15,6 +15,9 @@ import { TrophyBadge, trophyStyle } from '@/lib/trophy-style';
 import { getFocusView } from '@/features/room/focus';
 import { VolumeMixer } from '@/components/VolumeMixer';
 import { usePortfolioStore, type OverlayType, type RoomId } from '@/lib/store';
+import { LangSwitch } from '@/components/LangSwitch';
+import { i18n, useTranslation } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
 
 const PokemonOverlay = lazy(() => import('@/features/pokemon/PokemonOverlay'));
 
@@ -40,6 +43,7 @@ function OverlayShell({
   className?: string;
 }) {
   const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
+  const { t } = useTranslation();
 
   return (
     <m.section
@@ -55,7 +59,7 @@ function OverlayShell({
       <header className="overlay-header">
         <h2>{title}</h2>
         <button
-          aria-label="Close overlay"
+          aria-label={t('panel.close')}
           className="icon-button"
           onClick={closeOverlay}
           type="button"
@@ -73,20 +77,21 @@ function DataNotice({
   error,
   usingFallback,
 }: Pick<PortfolioOverlayProps, 'loading' | 'error' | 'usingFallback'>) {
+  const { t } = useTranslation();
   if (loading) {
-    return <p className="data-notice">Loading live API data…</p>;
+    return <p className="data-notice">{t('data.loading')}</p>;
   }
 
   if (error) {
     return (
       <p className="data-notice data-notice-error">
-        API unavailable: {error}. Showing seeded fallback content.
+        {t('data.error', { error })}
       </p>
     );
   }
 
   if (usingFallback) {
-    return <p className="data-notice">Showing local portfolio seed data.</p>;
+    return <p className="data-notice">{t('data.fallback')}</p>;
   }
 
   return null;
@@ -103,9 +108,9 @@ function ChipList({ items, label }: { items: string[]; label: string }) {
 }
 
 function formatTimelineDate(value: string | null) {
-  if (!value) return 'Present';
+  if (!value) return i18n.t('time.present');
 
-  return new Intl.DateTimeFormat('en', {
+  return new Intl.DateTimeFormat(i18n.language, {
     month: 'short',
     year: 'numeric',
   }).format(new Date(value));
@@ -118,10 +123,11 @@ function shortenText(value: string, maxLength: number) {
 }
 
 function ProjectPreview({ project, label }: { project: Project; label?: string }) {
+  const { t } = useTranslation();
   const mediaUrl = project.gifDemo ?? project.thumbnail ?? project.media[0]?.url;
   const mediaLabel =
     label ??
-    (project.gifDemo ? 'GIF demo' : project.featured ? 'Featured project' : 'Project media');
+    (project.gifDemo ? t('project.gifDemo') : project.featured ? t('project.featured') : t('project.media'));
 
   const isVideo = mediaUrl?.match(/\.(mp4|webm|ogg)$/i);
 
@@ -145,6 +151,7 @@ function ProjectPreview({ project, label }: { project: Project; label?: string }
 }
 
 function SkillCard({ skill }: { skill: Skill }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const level = Math.min(5, Math.max(1, skill.level));
   const previewReasoning = shortenText(skill.reasoning, 120);
@@ -155,31 +162,30 @@ function SkillCard({ skill }: { skill: Skill }) {
         <h3>{skill.name}</h3>
         <span>{skill.category}</span>
       </div>
-      <div aria-label={`${level} out of 5`} className="meter">
+      <div aria-label={t('skill.outOf', { level })} className="meter">
         <span style={{ width: `${level * 20}%` }} />
       </div>
       <p>{expanded ? skill.reasoning : previewReasoning}</p>
       {!expanded ? (
-        <p className="card-more-hint">Click to know more about where this shows up.</p>
+        <p className="card-more-hint">{t('skill.clickMore')}</p>
       ) : null}
-      {expanded ? <ChipList items={skill.appliedIn} label={`${skill.name} applied in`} /> : null}
+      {expanded ? <ChipList items={skill.appliedIn} label={t('skill.appliedIn', { name: skill.name })} /> : null}
       <button
         aria-expanded={expanded}
         className="card-toggle"
         onClick={() => setExpanded((current) => !current)}
         type="button"
       >
-        {expanded ? 'Show less' : 'Know more'}
+        {expanded ? t('skill.showLess') : t('skill.knowMore')}
       </button>
     </article>
   );
 }
 
 function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill[] }) {
-  const [lines, setLines] = useState<string[]>([
-    'portfolio@room:~$ help',
-    'Commands: help, about, projects, skills, contact, resume, github, clear',
-  ]);
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const [lines, setLines] = useState<string[]>(() => ['portfolio@room:~$ help', t('terminal.commands')]);
   const [command, setCommand] = useState('');
 
   function runCommand(event: FormEvent<HTMLFormElement>) {
@@ -196,9 +202,9 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
     }
 
     if (normalized === 'help') {
-      nextLines.push('Commands: help, about, projects, skills, contact, resume, github, clear');
+      nextLines.push(t('terminal.commands'));
     } else if (normalized === 'about') {
-      nextLines.push(aboutProfile.summary);
+      nextLines.push(localized.about.summary);
     } else if (normalized === 'projects') {
       nextLines.push(projects.map((project) => `- ${project.title}`).join('\n'));
     } else if (normalized === 'skills') {
@@ -206,11 +212,11 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
     } else if (normalized === 'contact') {
       nextLines.push(aboutProfile.contact);
     } else if (normalized === 'resume') {
-      nextLines.push('Resume path: /resume.pdf');
+      nextLines.push(t('terminal.resume'));
     } else if (normalized === 'github') {
       nextLines.push('GitHub: https://github.com/eldmark');
     } else {
-      nextLines.push(`Unknown command: ${normalized}`);
+      nextLines.push(t('terminal.unknown', { command: normalized }));
     }
 
     setLines((current) => [...current, ...nextLines]);
@@ -227,7 +233,7 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
       <form className="terminal-form" onSubmit={runCommand}>
         <span>$</span>
         <input
-          aria-label="Terminal command"
+          aria-label={t('terminal.input')}
           autoComplete="off"
           onChange={(event) => setCommand(event.target.value)}
           value={command}
@@ -238,6 +244,7 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
 }
 
 function TimelinePane({ experiences }: { experiences: Experience[] }) {
+  const { t } = useTranslation();
   return (
     <div className="timeline-list">
       {experiences.map((experience) => (
@@ -249,7 +256,7 @@ function TimelinePane({ experiences }: { experiences: Experience[] }) {
             <h3>{experience.role}</h3>
             <p className="muted">{experience.company}</p>
             <p>{experience.description}</p>
-            <ChipList items={experience.technologies} label={`${experience.role} technologies`} />
+            <ChipList items={experience.technologies} label={t('computer.technologies', { role: experience.role })} />
           </div>
         </article>
       ))}
@@ -258,16 +265,18 @@ function TimelinePane({ experiences }: { experiences: Experience[] }) {
 }
 
 function ContactPane() {
+  const { t } = useTranslation();
+  const localized = useLocalized();
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
 
   return (
     <div className="grid-list">
       <article className="detail-card">
-        <h3>Direct Contact</h3>
-        <p>{aboutProfile.contact}</p>
+        <h3>{t('computer.directContact')}</h3>
+        <p>{localized.about.contact}</p>
         <div className="link-row">
           <button className="secondary-button" onClick={() => setOverlay('mailbox')} type="button">
-            <Mail size={16} /> Open mailbox
+            <Mail size={16} /> {t('computer.openMailbox')}
           </button>
           <a
             className="text-link"
@@ -275,28 +284,26 @@ function ContactPane() {
             rel="noreferrer"
             target="_blank"
           >
-            <Github size={16} /> GitHub profile
+            <Github size={16} /> {t('computer.githubProfile')}
           </a>
         </div>
       </article>
       <article className="detail-card">
-        <h3>Availability</h3>
-        <p>
-          I am currently open to new opportunities and collaborations. Feel free to reach out via
-          the mailbox or GitHub.
-        </p>
+        <h3>{t('computer.availability')}</h3>
+        <p>{t('computer.availabilityText')}</p>
       </article>
     </div>
   );
 }
 
 function ComputerOverlay(props: PortfolioOverlayProps) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<
     'experience' | 'timeline' | 'skills' | 'resume' | 'contact' | 'terminal'
   >('experience');
 
   return (
-    <OverlayShell title="Main Computer" wide>
+    <OverlayShell title={t('panel.computer')} wide>
       <DataNotice {...props} />
       <div className="tab-row" role="tablist">
         {(['experience', 'timeline', 'skills', 'resume', 'contact', 'terminal'] as const).map(
@@ -309,7 +316,7 @@ function ComputerOverlay(props: PortfolioOverlayProps) {
               role="tab"
               type="button"
             >
-              {item}
+              {t(`computer.tabs.${item}`)}
             </button>
           ),
         )}
@@ -321,7 +328,7 @@ function ComputerOverlay(props: PortfolioOverlayProps) {
               <h3>{experience.role}</h3>
               <p className="muted">{experience.company}</p>
               <p>{experience.description}</p>
-              <ChipList items={experience.technologies} label={`${experience.role} technologies`} />
+              <ChipList items={experience.technologies} label={t('computer.technologies', { role: experience.role })} />
             </article>
           ))}
         </div>
@@ -330,13 +337,10 @@ function ComputerOverlay(props: PortfolioOverlayProps) {
       {tab === 'skills' ? <SkillsGrid skills={props.skills} /> : null}
       {tab === 'resume' ? (
         <div className="detail-card">
-          <h3>Resume</h3>
-          <p>
-            Download my latest resume to see a detailed breakdown of my experience, education, and
-            technical skills.
-          </p>
+          <h3>{t('computer.resumeTitle')}</h3>
+          <p>{t('computer.resumeText')}</p>
           <a className="text-link" href="/resume.pdf" target="_blank" rel="noreferrer">
-            Open resume file <ArrowRight size={16} />
+            {t('computer.openResume')} <ArrowRight size={16} />
           </a>
         </div>
       ) : null}
@@ -357,6 +361,7 @@ function SkillsGrid({ skills }: { skills: Skill[] }) {
 }
 
 function ProjectCard({ project }: { project: Project }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const visibleStack = expanded ? project.stack : project.stack.slice(0, 4);
   const hiddenStackCount = project.stack.length - visibleStack.length;
@@ -366,38 +371,38 @@ function ProjectCard({ project }: { project: Project }) {
     <article
       className={`project-card poster-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}
     >
-      <ProjectPreview label="Featured highlight" project={project} />
+      <ProjectPreview label={t('project.featuredHighlight')} project={project} />
       <div className="project-card-body" id={contentId}>
         <div className="card-heading">
           <div>
-            <p className="card-kicker">Featured Case</p>
+            <p className="card-kicker">{t('project.featuredCase')}</p>
             <h3>{project.title}</h3>
           </div>
-          <span>{project.stack[0] ?? 'Full stack'}</span>
+          <span>{project.stack[0] ?? t('project.fullStack')}</span>
         </div>
         <p className="project-card-summary">{shortenText(project.description, 140)}</p>
         {!expanded ? (
-          <p className="card-more-hint">Click to know more about the architecture and stack.</p>
+          <p className="card-more-hint">{t('project.clickMore')}</p>
         ) : null}
         {expanded ? (
           <>
             <section className="project-card-section">
-              <h4>Architecture</h4>
+              <h4>{t('project.architecture')}</h4>
               <p>{project.architecture}</p>
             </section>
             <section className="project-card-section">
-              <h4>Technical Challenges</h4>
-              <ChipList items={project.challenges} label={`${project.title} challenges`} />
+              <h4>{t('project.challenges')}</h4>
+              <ChipList items={project.challenges} label={t('project.challengesLabel', { title: project.title })} />
             </section>
             <section className="project-card-section">
-              <h4>Stack Reasoning</h4>
+              <h4>{t('project.stackReasoning')}</h4>
               <p>{project.stackReasoning}</p>
             </section>
           </>
         ) : null}
-        <TechChips items={visibleStack} label={`${project.title} stack`} />
+        <TechChips items={visibleStack} label={t('project.stackLabel', { title: project.title })} />
         {!expanded && hiddenStackCount > 0 ? (
-          <p className="card-more-hint">+{hiddenStackCount} more technologies available.</p>
+          <p className="card-more-hint">{t('project.moreTech', { count: hiddenStackCount })}</p>
         ) : null}
         <div className="project-card-cta-row">
           <button
@@ -407,7 +412,7 @@ function ProjectCard({ project }: { project: Project }) {
             onClick={() => setExpanded((current) => !current)}
             type="button"
           >
-            {expanded ? 'Show less' : 'Know more'}
+            {expanded ? t('project.showLess') : t('project.knowMore')}
           </button>
           {project.githubUrl ? (
             <a
@@ -416,14 +421,14 @@ function ProjectCard({ project }: { project: Project }) {
               rel="noreferrer"
               target="_blank"
             >
-              <Github size={16} /> GitHub
+              <Github size={16} /> {t('project.github')}
             </a>
           ) : null}
         </div>
         {expanded && project.liveUrl ? (
           <div className="link-row project-card-actions">
             <a href={project.liveUrl} rel="noreferrer" target="_blank">
-              <ExternalLink size={16} /> Live
+              <ExternalLink size={16} /> {t('project.live')}
             </a>
           </div>
         ) : null}
@@ -442,14 +447,14 @@ function posterFor(video: string) {
   return name ? `/assets/demos/posters/${name}.webp` : undefined;
 }
 
-function projectSlides(project: Project): Slide[] {
+function projectSlides(project: Project, gallery: { src: string; alt: string }[], demoAlt: string): Slide[] {
   const slides: Slide[] = [];
   const isVideo = project.gifDemo?.match(/\.(mp4|webm)$/i);
   if (project.gifDemo && isVideo) {
-    slides.push({ kind: 'video', src: project.gifDemo, alt: `${project.title} demo`, poster: project.thumbnail ?? posterFor(project.gifDemo) });
+    slides.push({ kind: 'video', src: project.gifDemo, alt: demoAlt, poster: project.thumbnail ?? posterFor(project.gifDemo) });
   }
   if (project.thumbnail) slides.push({ kind: 'image', src: project.thumbnail, alt: project.title });
-  for (const item of projectExtras.get(project.slug)?.gallery ?? []) slides.push({ kind: 'image', ...item });
+  for (const item of gallery) slides.push({ kind: 'image', ...item });
   return slides;
 }
 
@@ -460,6 +465,7 @@ function projectCover(project: Project) {
 }
 
 function ProjectCover({ project }: { project: Project }) {
+  const { t } = useTranslation();
   const cover = projectCover(project);
   const extras = projectExtras.get(project.slug);
   const accent = themeAccent.get(extras?.themes[0] ?? 'fullstack') ?? '#FFB55E';
@@ -471,7 +477,7 @@ function ProjectCover({ project }: { project: Project }) {
         <img alt="" decoding="async" loading="lazy" src={cover} />
         {hasVideo || extras?.demoUrl ? (
           <span className="project-cover-badge">
-            <Play size={12} /> Demo
+            <Play size={12} /> {t('project.demo')}
           </span>
         ) : null}
       </div>
@@ -490,14 +496,20 @@ function ProjectCover({ project }: { project: Project }) {
 }
 
 function ProjectMediaViewer({ project }: { project: Project }) {
-  const slides = useMemo(() => projectSlides(project), [project]);
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const extra = localized.extra(project.slug);
+  const slides = useMemo(
+    () => projectSlides(project, extra?.gallery ?? [], t('project.demoAlt', { title: project.title })),
+    [project, extra, t],
+  );
   const [index, setIndex] = useState(0);
-  const demoUrl = projectExtras.get(project.slug)?.demoUrl;
+  const demoUrl = extra?.demoUrl;
   const current = slides[index];
   if (!current && !demoUrl) return null;
 
   return (
-    <section className="project-media" aria-label={`${project.title} media`}>
+    <section className="project-media" aria-label={t('project.mediaLabel', { title: project.title })}>
       {current ? (
         <div className="project-media-stage">
           {current.kind === 'video' ? (
@@ -508,10 +520,10 @@ function ProjectMediaViewer({ project }: { project: Project }) {
         </div>
       ) : null}
       {slides.length > 1 ? (
-        <div className="project-media-strip" role="group" aria-label="Choose media">
+        <div className="project-media-strip" role="group" aria-label={t('project.chooseMedia')}>
           {slides.map((slide, slideIndex) => (
             <button
-              aria-label={slide.kind === 'video' ? 'Play the demo clip' : slide.alt}
+              aria-label={slide.kind === 'video' ? t('project.playClip') : slide.alt}
               aria-pressed={slideIndex === index}
               key={slide.src}
               onClick={() => setIndex(slideIndex)}
@@ -525,7 +537,7 @@ function ProjectMediaViewer({ project }: { project: Project }) {
       ) : null}
       {demoUrl ? (
         <a className="project-media-link" href={demoUrl} rel="noreferrer" target="_blank">
-          <Play size={14} /> Watch the full demo on YouTube <ExternalLink size={13} />
+          <Play size={14} /> {t('project.watchDemo')} <ExternalLink size={13} />
         </a>
       ) : null}
     </section>
@@ -534,11 +546,12 @@ function ProjectMediaViewer({ project }: { project: Project }) {
 
 /** Splits a paragraph into sentences so long explanations read as bullet points. */
 function toPoints(text: string) {
-  return text.split(/(?<=[.;])\s+(?=[A-Z])/).map((point) => point.replace(/[.;]$/, '')).filter(Boolean);
+  return text.split(/(?<=[.;])\s+(?=\p{Lu})/u).map((point) => point.replace(/[.;]$/, '')).filter(Boolean);
 }
 
 function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Project; expanded?: boolean; onOpen?: () => void }) {
-  const extras = projectExtras.get(project.slug);
+  const { t } = useTranslation();
+  const extras = useLocalized().extra(project.slug);
   const kicker = [extras?.year, extras?.highlight].filter(Boolean).join(' · ');
 
   return (
@@ -550,11 +563,11 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
           <h3>{project.title}</h3>
         </header>
         <p className="project-card-summary">{project.description}</p>
-        <TechChips items={project.stack} label={`${project.title} stack`} limit={expanded ? undefined : 5} />
+        <TechChips items={project.stack} label={t('project.stackLabel', { title: project.title })} limit={expanded ? undefined : 5} />
         {expanded ? (
           <div className="project-detail">
             <section>
-              <h4>How it works</h4>
+              <h4>{t('project.howItWorks')}</h4>
               <ul className="project-points">
                 {toPoints(project.architecture).map((point) => (
                   <li key={point}>{point}</li>
@@ -562,7 +575,7 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
               </ul>
             </section>
             <section>
-              <h4>Highlights</h4>
+              <h4>{t('project.highlights')}</h4>
               <ul className="project-points">
                 {project.challenges.map((point) => (
                   <li key={point}>{point}</li>
@@ -570,7 +583,7 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
               </ul>
             </section>
             <section>
-              <h4>Why this stack</h4>
+              <h4>{t('project.whyStack')}</h4>
               <ul className="project-points">
                 {toPoints(project.stackReasoning).map((point) => (
                   <li key={point}>{point}</li>
@@ -582,17 +595,17 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
         <div className="project-card-cta-row">
           {onOpen ? (
             <button className="card-toggle" onClick={onOpen} type="button">
-              Know more
+              {t('project.knowMore')}
             </button>
           ) : null}
           {project.githubUrl ? (
             <a className="card-toggle card-toggle-link" href={project.githubUrl} rel="noreferrer" target="_blank">
-              <Github size={16} /> GitHub
+              <Github size={16} /> {t('project.github')}
             </a>
           ) : null}
           {project.liveUrl ? (
             <a className="card-toggle card-toggle-link" href={project.liveUrl} rel="noreferrer" target="_blank">
-              <ExternalLink size={16} /> Live
+              <ExternalLink size={16} /> {t('project.live')}
             </a>
           ) : null}
         </div>
@@ -606,6 +619,7 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
  * (arrows, keyboard or swipe), and the X goes back to the grid at the same project.
  */
 function ProjectBoard({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
   // a project picked on a 3D prop (store.openProject) opens straight on its carousel page
   const [open, setOpen] = useState<number | null>(() => {
     const slug = usePortfolioStore.getState().focusedItem;
@@ -642,23 +656,23 @@ function ProjectBoard({ projects }: { projects: Project[] }) {
   if (current) {
     return (
       <section
-        aria-label="Project details"
+        aria-label={t('project.details')}
         aria-roledescription="carousel"
         className="project-carousel"
         ref={(node) => node?.closest('.overlay-panel')?.scrollTo({ top: 0 })}
       >
         <div className="project-carousel-bar">
-          <button aria-label="Previous project" className="carousel-arrow" onClick={() => go(-1)} type="button">
+          <button aria-label={t('project.previous')} className="carousel-arrow" onClick={() => go(-1)} type="button">
             <ChevronLeft size={20} />
           </button>
           <span aria-live="polite" className="carousel-count">
             {open! + 1} / {count}
           </span>
-          <button aria-label="Next project" className="carousel-arrow" onClick={() => go(1)} type="button">
+          <button aria-label={t('project.next')} className="carousel-arrow" onClick={() => go(1)} type="button">
             <ChevronRight size={20} />
           </button>
           <button
-            aria-label="Back to all projects"
+            aria-label={t('project.backToAll')}
             className="icon-button carousel-close"
             onClick={() => {
               setReturnTo(current.slug);
@@ -709,8 +723,9 @@ function ProjectBoard({ projects }: { projects: Project[] }) {
 }
 
 function ProjectsOverlay(props: PortfolioOverlayProps) {
+  const { t } = useTranslation();
   return (
-    <OverlayShell className="project-board-panel" title="Project Board" wide>
+    <OverlayShell className="project-board-panel" title={t('panel.projectBoard')} wide>
       <DataNotice {...props} />
       <ProjectBoard projects={props.projects} />
     </OverlayShell>
@@ -723,25 +738,24 @@ function projectsForTheme(projects: Project[], theme: RoomTheme) {
   return projects.filter((project) => projectThemes.get(project.slug)?.includes(theme));
 }
 
-/** 'Backend Software Engineer' -> 'Backend' for the door signs. */
-const doorName = (title: string) => title.replace(/\s+(Software Engineer|Engineer|Analyst)$/, '');
-
 function RoomsOverlay({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
   const setRoom = usePortfolioStore((state) => state.setRoom);
   const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
   const doors: { id: RoomId; name: string; meta: string; accent: string }[] = [
-    { id: 'main', name: 'My room', meta: 'Resume · contact', accent: '#FFB55E' },
+    { id: 'main', name: t('hallway.myRoom'), meta: t('hallway.myRoomMeta'), accent: '#FFB55E' },
     ...portfolioThemes.map((theme) => ({
       id: theme.id,
-      name: doorName(theme.title),
-      meta: `${projectsForTheme(projects, theme.id).length} projects`,
+      name: localized.shortTitle(localized.theme(theme).title),
+      meta: t('hallway.projectsCount', { count: projectsForTheme(projects, theme.id).length }),
       accent: theme.accent,
     })),
-    { id: 'archive', name: 'Archive', meta: 'Trophies · goals', accent: '#B0FFFE' },
+    { id: 'archive', name: t('hallway.archive'), meta: t('hallway.archiveMeta'), accent: '#B0FFFE' },
   ];
 
   return (
-    <OverlayShell className="hallway-panel" title="Hallway" wide>
+    <OverlayShell className="hallway-panel" title={t('panel.hallway')} wide>
       <ol className="hallway">
         {doors.map((door) => {
           const here = door.id === currentRoomId;
@@ -749,7 +763,7 @@ function RoomsOverlay({ projects }: { projects: Project[] }) {
             <li key={door.id}>
               <button
                 aria-current={here ? 'location' : undefined}
-                aria-label={here ? `${door.name}, you are here` : `${door.name}, ${door.meta}`}
+                aria-label={here ? t('hallway.hereLabel', { name: door.name }) : t('hallway.doorLabel', { name: door.name, meta: door.meta })}
                 className={`hall-door ${here ? 'is-here' : ''}`.trim()}
                 disabled={here}
                 onClick={() => setRoom(door.id)}
@@ -763,7 +777,7 @@ function RoomsOverlay({ projects }: { projects: Project[] }) {
                     <span className="hall-door-knob" />
                   </span>
                 </span>
-                <span className="hall-door-meta">{here ? 'You are here' : door.meta}</span>
+                <span className="hall-door-meta">{here ? t('hallway.here') : door.meta}</span>
               </button>
             </li>
           );
@@ -775,15 +789,18 @@ function RoomsOverlay({ projects }: { projects: Project[] }) {
 
 function ThemeOverlay(props: PortfolioOverlayProps) {
   const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
-  const theme = portfolioThemes.find((item) => item.id === currentRoomId);
-  if (!theme) return <ProjectsOverlay {...props} />;
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const base = portfolioThemes.find((item) => item.id === currentRoomId);
+  if (!base) return <ProjectsOverlay {...props} />;
+  const theme = localized.theme(base);
   const projects = projectsForTheme(props.projects, theme.id);
 
   return (
     <OverlayShell className="project-board-panel theme-panel" title={theme.title} wide>
       <header className="theme-panel-head" style={{ '--room-accent': theme.accent } as CSSProperties}>
         <details className="theme-skills-toggle" open={typeof window === 'undefined' || window.matchMedia('(min-width: 761px)').matches}>
-          <summary>Skills from this CV</summary>
+          <summary>{t('theme.skillsFromCv')}</summary>
           <dl className="theme-skills">
             {theme.skills.map((line) => (
               <div key={line.label}>
@@ -803,6 +820,7 @@ function ThemeOverlay(props: PortfolioOverlayProps) {
 }
 
 function MailboxOverlay() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
   const [fallbackEmail, setFallbackEmail] = useState(aboutProfile.email);
@@ -825,47 +843,45 @@ function MailboxOverlay() {
 
       if (result.emailDelivery === 'fallback') {
         setStatus('error');
-        setMessage(
-          `Resend is not available right now. You can email me directly at ${result.contactEmail}.`,
-        );
+        setMessage(t('mailbox.resendDown', { email: result.contactEmail }));
       } else {
         setStatus('success');
-        setMessage('Message sent successfully. I will get back to you soon!');
+        setMessage(t('mailbox.success'));
       }
       form.reset();
     } catch (error) {
       setStatus('error');
       setMessage(
         error instanceof Error
-          ? `${error.message} You can email me directly at ${fallbackEmail}.`
-          : `Message failed. You can email me directly at ${fallbackEmail}.`,
+          ? t('mailbox.errorWithDirect', { error: error.message, email: fallbackEmail })
+          : t('mailbox.failed', { email: fallbackEmail }),
       );
     }
   }
 
   return (
-    <OverlayShell title="Mailbox">
+    <OverlayShell title={t('panel.mailbox')}>
       <form className="contact-form" onSubmit={submitMessage}>
         <label>
-          Name
+          {t('mailbox.name')}
           <input name="name" required minLength={2} />
         </label>
         <label>
-          Email
+          {t('mailbox.email')}
           <input name="email" required type="email" />
         </label>
         <label>
-          Message
+          {t('mailbox.message')}
           <textarea name="message" required minLength={10} rows={5} />
         </label>
         <button className="primary-button" disabled={status === 'loading'} type="submit">
           <Mail size={16} />
-          {status === 'loading' ? 'Sending…' : 'Send message'}
+          {status === 'loading' ? t('mailbox.sending') : t('mailbox.send')}
         </button>
         {message ? <p className={`form-status form-status-${status}`}>{message}</p> : null}
         {status === 'error' ? (
           <a className="text-link" href={`mailto:${fallbackEmail}`}>
-            Write me directly at {fallbackEmail}
+            {t('mailbox.writeDirect', { email: fallbackEmail })}
           </a>
         ) : null}
       </form>
@@ -874,13 +890,15 @@ function MailboxOverlay() {
 }
 
 function AboutOverlay() {
+  const { t } = useTranslation();
+  const { about } = useLocalized();
   return (
-    <OverlayShell title="Wall Portrait">
+    <OverlayShell title={t('panel.portrait')}>
       <div className="dialogue-box">
-        <p className="speaker">{aboutProfile.name}</p>
-        <p>{aboutProfile.summary}</p>
-        <p>{aboutProfile.direction}</p>
-        <p className="muted">{aboutProfile.contact}</p>
+        <p className="speaker">{about.name}</p>
+        <p>{about.summary}</p>
+        <p>{about.direction}</p>
+        <p className="muted">{about.contact}</p>
       </div>
     </OverlayShell>
   );
@@ -888,6 +906,7 @@ function AboutOverlay() {
 
 function CloseUpBar({ title, hint, children, beside = false }: { title: string; hint: string; children?: ReactNode; beside?: boolean }) {
   const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
+  const { t } = useTranslation();
   return (
     <m.nav
       animate={{ opacity: 1, y: 0 }}
@@ -902,7 +921,7 @@ function CloseUpBar({ title, hint, children, beside = false }: { title: string; 
           <strong>{title}</strong> <span>{hint}</span>
         </p>
         <button className="closeup-back" onClick={closeOverlay} type="button">
-          <X size={16} /> Back to the room
+          <X size={16} /> {t('closeup.back')}
         </button>
       </div>
       {children}
@@ -912,6 +931,7 @@ function CloseUpBar({ title, hint, children, beside = false }: { title: string; 
 
 /** The open book's pages as HTML, laid exactly over the 3D book once it has opened. */
 function OpenBookPages({ book }: { book: SkillBook }) {
+  const { t } = useTranslation();
   return (
     <div
       aria-label={book.title}
@@ -922,7 +942,7 @@ function OpenBookPages({ book }: { book: SkillBook }) {
     >
       <div className="book-page book-page-left">
         <h3>{book.title}</h3>
-        <span aria-label={`${book.level} out of 5`} className="book-level">
+        <span aria-label={t('skill.outOf', { level: book.level })} className="book-level">
           {Array.from({ length: 5 }, (_, i) => (
             <i className={i < book.level ? 'is-on' : ''} key={i} />
           ))}
@@ -942,15 +962,18 @@ function OpenBookPages({ book }: { book: SkillBook }) {
 }
 
 function BookshelfOverlay() {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const books = useMemo(() => skillBooks.map((book) => localized.skillBook(book)), [localized]);
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
-  const open = skillBooks.find((book) => book.id === focusedItem);
+  const open = books.find((book) => book.id === focusedItem);
 
   return (
     <>
-      <CloseUpBar hint="Rest the cursor on a book to open it." title="Bookshelf">
-        <div className="closeup-chips" role="group" aria-label="Skill books">
-          {skillBooks.map((book) => (
+      <CloseUpBar hint={t('closeup.bookshelfHint')} title={t('closeup.bookshelf')}>
+        <div className="closeup-chips" role="group" aria-label={t('closeup.skillBooks')}>
+          {books.map((book) => (
             <button
               aria-pressed={book.id === focusedItem}
               key={book.id}
@@ -969,10 +992,11 @@ function BookshelfOverlay() {
 }
 
 function PostersOverlay({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
   const featured = useMemo(() => projects.filter((project) => project.featured), [projects]);
 
   return (
-    <OverlayShell title="Posters" wide>
+    <OverlayShell title={t('panel.posters')} wide>
       <div className="project-grid">
         {featured.map((project) => (
           <ProjectCard key={project.id} project={project} />
@@ -983,10 +1007,12 @@ function PostersOverlay({ projects }: { projects: Project[] }) {
 }
 
 function FutureOverlay() {
+  const { t } = useTranslation();
+  const { futureIdeas: ideas } = useLocalized();
   return (
-    <OverlayShell title="Dream Projects">
+    <OverlayShell title={t('panel.dreams')}>
       <div className="stack-list">
-        {futureIdeas.map((idea) => (
+        {ideas.map((idea) => (
           <article className="detail-card" key={idea}>
             <p>{idea}</p>
           </article>
@@ -997,32 +1023,31 @@ function FutureOverlay() {
 }
 
 function RecruiterOverlay(props: PortfolioOverlayProps) {
+  const { t } = useTranslation();
+  const { about } = useLocalized();
   return (
-    <OverlayShell title="Recruiter Mode" wide>
+    <OverlayShell title={t('panel.recruiter')} wide>
       <DataNotice {...props} />
       <div className="recruiter-summary">
         <section>
-          <h3>About</h3>
-          <p>{aboutProfile.summary}</p>
+          <h3>{t('recruiterPanel.about')}</h3>
+          <p>{about.summary}</p>
         </section>
         <section>
-          <h3>Proof Of Work</h3>
+          <h3>{t('recruiterPanel.proof')}</h3>
           <div className="project-grid compact">
             {props.projects.map((project) => (
               <article className="detail-card" key={project.id}>
                 <h4>{project.title}</h4>
                 <p>{project.description}</p>
-                <ChipList items={project.stack} label={`${project.title} stack`} />
+                <ChipList items={project.stack} label={t('project.stackLabel', { title: project.title })} />
               </article>
             ))}
           </div>
         </section>
         <section>
-          <h3>Technical Direction</h3>
-          <p>
-            The portfolio is built as a real full-stack product: typed contracts, REST API, database
-            persistence, Dockerized services, and a UI that demonstrates async behavior.
-          </p>
+          <h3>{t('recruiterPanel.direction')}</h3>
+          <p>{t('recruiterPanel.directionText')}</p>
         </section>
       </div>
     </OverlayShell>
@@ -1032,51 +1057,53 @@ function RecruiterOverlay(props: PortfolioOverlayProps) {
 function SettingsOverlay() {
   const muted = usePortfolioStore((state) => state.muted);
   const setMuted = usePortfolioStore((state) => state.setMuted);
+  const { t } = useTranslation();
 
   return (
-    <OverlayShell title="Settings">
+    <OverlayShell title={t('panel.settings')}>
+      <div className="setting-row">
+        <span>{t('settings.language')}</span>
+        <LangSwitch />
+      </div>
       <label className="setting-row">
-        <span>Audio muted</span>
+        <span>{t('settings.muted')}</span>
         <input
           checked={muted}
           onChange={(event) => setMuted(event.target.checked)}
           type="checkbox"
         />
       </label>
-      <p className="muted">
-        Playlist loaded from local audio assets: Glownes, The Flow, and The Waves.
-      </p>
+      <p className="muted">{t('settings.playlist')}</p>
       <VolumeMixer />
     </OverlayShell>
   );
 }
 
-const GOAL_STATUS_COLUMNS: { status: 'planned' | 'in_progress' | 'done'; label: string }[] = [
-  { status: 'planned', label: 'Planned' },
-  { status: 'in_progress', label: 'In Progress' },
-  { status: 'done', label: 'Done' },
-];
+const GOAL_STATUS_COLUMNS = ['planned', 'in_progress', 'done'] as const;
 
 function GoalsOverlay() {
-  const { goals, loading, error, usingFallback } = useGoalsAndTrophies();
+  const { goals: rawGoals, loading, error, usingFallback } = useGoalsAndTrophies();
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const goals = useMemo(() => rawGoals.map((goal) => localized.goal(goal)), [rawGoals, localized]);
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
 
   return (
-    <OverlayShell title="Vision Board" wide>
+    <OverlayShell title={t('panel.visionBoard')} wide>
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
       <div className="project-grid">
-        {GOAL_STATUS_COLUMNS.map((column) => {
+        {GOAL_STATUS_COLUMNS.map((status) => {
           const columnGoals = goals
-            .filter((goal) => goal.status === column.status)
+            .filter((goal) => goal.status === status)
             .sort((a, b) => a.orderIndex - b.orderIndex);
 
           return (
-            <section key={column.status}>
+            <section key={status}>
               <h3>
-                <Target size={18} /> {column.label}
+                <Target size={18} /> {t(`goals.${status}`)}
               </h3>
               {columnGoals.length === 0 ? (
-                <p className="muted">Nothing here yet.</p>
+                <p className="muted">{t('goals.empty')}</p>
               ) : (
                 columnGoals.map((goal) => (
                   <article className="detail-card" key={goal.id}>
@@ -1085,14 +1112,14 @@ function GoalsOverlay() {
                       <span>{goal.category}</span>
                     </div>
                     <p>{goal.description}</p>
-                    <p className="muted">Target: {formatTimelineDate(goal.targetDate ?? null)}</p>
+                    <p className="muted">{t('goals.target', { date: formatTimelineDate(goal.targetDate ?? null) })}</p>
                     {goal.status === 'done' && goal.trophyId ? (
                       <button
                         className="card-toggle"
                         onClick={() => setOverlay('trophies')}
                         type="button"
                       >
-                        <Trophy size={16} /> View trophy
+                        <Trophy size={16} /> {t('goals.viewTrophy')}
                       </button>
                     ) : null}
                   </article>
@@ -1109,10 +1136,16 @@ function GoalsOverlay() {
 const trophyProjects = new Map(portfolioTrophies.map((trophy) => [trophy.title, trophy.projects ?? []]));
 const projectsBySlug = new Map(portfolioProjects.map((project) => [project.slug, project]));
 
-function TrophyStory({ trophy }: { trophy: TrophyItem }) {
+function TrophyStory({ trophy: rawTrophy }: { trophy: TrophyItem }) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const trophy = localized.trophy(rawTrophy);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
   const style = trophyStyle(trophy.category, trophy.icon);
-  const projects = (trophyProjects.get(trophy.title) ?? []).map((slug) => projectsBySlug.get(slug)).filter((project) => project !== undefined);
+  const projects = (trophyProjects.get(rawTrophy.title) ?? [])
+    .map((slug) => projectsBySlug.get(slug))
+    .filter((project) => project !== undefined)
+    .map((project) => ({ ...localized.project(project), highlight: localized.extra(project.slug)?.highlight ?? project.highlight }));
 
   return (
     <m.article
@@ -1125,14 +1158,14 @@ function TrophyStory({ trophy }: { trophy: TrophyItem }) {
       style={{ '--trophy-color': style.deep } as unknown as MotionStyle}
       transition={{ duration: 0.28 }}
     >
-      <button aria-label="Close this trophy" className="trophy-story-close" onClick={() => setFocusedItem(null)} type="button">
+      <button aria-label={t('trophy.close')} className="trophy-story-close" onClick={() => setFocusedItem(null)} type="button">
         <X size={18} />
       </button>
       <header>
         <TrophyBadge category={trophy.category} shape={trophy.icon} size={60} />
         <div>
           <p className="trophy-row-meta">
-            {style.label} · {formatTimelineDate(trophy.dateEarned)}
+            {t(`trophy.categories.${trophy.category.trim().toLowerCase()}`, { defaultValue: style.label })} · {formatTimelineDate(trophy.dateEarned)}
           </p>
           <h3>{trophy.title}</h3>
         </div>
@@ -1142,25 +1175,25 @@ function TrophyStory({ trophy }: { trophy: TrophyItem }) {
         const cover = project.thumbnail ?? (project.gifDemo?.match(/\.(mp4|webm)$/i) ? posterFor(project.gifDemo) : undefined);
         return (
           <section className="trophy-project" key={project.slug}>
-            <p className="trophy-project-kicker">The project behind it</p>
+            <p className="trophy-project-kicker">{t('trophy.behind')}</p>
             {cover ? <img alt="" loading="lazy" src={cover} /> : null}
             <h4>{project.title}</h4>
             <p>{project.highlight}</p>
-            <TechChips items={project.stack} label={`${project.title} stack`} limit={5} />
+            <TechChips items={project.stack} label={t('project.stackLabel', { title: project.title })} limit={5} />
             <div className="trophy-links">
               {project.githubUrl ? (
                 <a href={project.githubUrl} rel="noreferrer" target="_blank">
-                  <Github size={14} /> Code
+                  <Github size={14} /> {t('trophy.code')}
                 </a>
               ) : null}
               {project.liveUrl ? (
                 <a href={project.liveUrl} rel="noreferrer" target="_blank">
-                  <ExternalLink size={14} /> Live
+                  <ExternalLink size={14} /> {t('trophy.live')}
                 </a>
               ) : null}
               {project.demoUrl ? (
                 <a href={project.demoUrl} rel="noreferrer" target="_blank">
-                  <Play size={14} /> Demo video
+                  <Play size={14} /> {t('trophy.demo')}
                 </a>
               ) : null}
             </div>
@@ -1169,29 +1202,31 @@ function TrophyStory({ trophy }: { trophy: TrophyItem }) {
       })}
       {trophy.proofUrl && !projects.some((project) => project.githubUrl === trophy.proofUrl || project.liveUrl === trophy.proofUrl) ? (
         <a className="trophy-proof trophy-story-proof" href={trophy.proofUrl} rel="noreferrer" target="_blank">
-          See the proof <ExternalLink size={13} />
+          {t('trophy.proof')} <ExternalLink size={13} />
         </a>
       ) : null}
-      {projects.length === 0 && !trophy.proofUrl ? <p className="muted">No public link for this one: it lives in my CV and references.</p> : null}
+      {projects.length === 0 && !trophy.proofUrl ? <p className="muted">{t('trophy.noLink')}</p> : null}
     </m.article>
   );
 }
 
 function TrophiesOverlay() {
   const { trophies } = useGoalsAndTrophies();
+  const { t } = useTranslation();
+  const localized = useLocalized();
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
   const picked = trophies.find((trophy) => trophy.id === focusedItem);
 
   return (
     <>
-      <CloseUpBar beside={Boolean(picked)} hint="Click a trophy to see the story and the proof behind it." title="Trophy Shelf">
+      <CloseUpBar beside={Boolean(picked)} hint={t('closeup.trophyHint')} title={t('closeup.trophyShelf')}>
         {/* keyboard and screen-reader route to the same trophies */}
         <ul className="sr-only-focusable">
           {trophies.map((trophy) => (
             <li key={trophy.id}>
               <button onClick={() => setFocusedItem(trophy.id)} type="button">
-                {trophy.title}
+                {localized.trophy(trophy).title}
               </button>
             </li>
           ))}
@@ -1203,10 +1238,13 @@ function TrophiesOverlay() {
 }
 
 function PostsOverlay() {
-  const { posts, loading, error, usingFallback } = useBlogData();
+  const { posts: rawPosts, loading, error, usingFallback } = useBlogData();
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const posts = useMemo(() => rawPosts.map((post) => localized.post(post)), [rawPosts, localized]);
 
   return (
-    <OverlayShell title="Bulletin Board" wide>
+    <OverlayShell title={t('panel.bulletin')} wide>
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
       <div className="grid-list">
         {posts.map((post) => (
@@ -1225,9 +1263,10 @@ function PostsOverlay() {
 
 function DevlogOverlay() {
   const { devlog, loading, error, usingFallback } = useBlogData();
+  const { t } = useTranslation();
 
   return (
-    <OverlayShell title="Activity Feed" wide>
+    <OverlayShell title={t('panel.activity')} wide>
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
       <div className="grid-list">
         {devlog.map((entry) => (
@@ -1240,7 +1279,7 @@ function DevlogOverlay() {
             </div>
             <p>{entry.message}</p>
             <p className="muted">
-              {entry.branch} · {entry.commitCount} commit{entry.commitCount === 1 ? '' : 's'}
+              {entry.branch} · {t('devlog.commits', { count: entry.commitCount })}
             </p>
             <a className="card-toggle" href={entry.commitUrl} rel="noreferrer" target="_blank">
               {entry.commitSha.slice(0, 7)} <ExternalLink size={16} />
@@ -1252,7 +1291,19 @@ function DevlogOverlay() {
   );
 }
 
-export function PortfolioOverlay(props: PortfolioOverlayProps) {
+export function PortfolioOverlay(rawProps: PortfolioOverlayProps) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  // Spanish text is merged once here; every panel below reads the localized lists
+  const props = useMemo(
+    () => ({
+      ...rawProps,
+      projects: rawProps.projects.map((project) => localized.project(project)),
+      skills: rawProps.skills.map((skill) => localized.skill(skill)),
+      experiences: rawProps.experiences.map((experience) => localized.experience(experience)),
+    }),
+    [rawProps, localized],
+  );
   const activeOverlay = usePortfolioStore((state) => state.activeOverlay);
   const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
 
@@ -1273,7 +1324,7 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
     rooms: <RoomsOverlay projects={props.projects} />,
     theme: <ThemeOverlay {...props} />,
     switch: (
-      <Suspense fallback={<OverlayShell title="Interview Battle" wide><p>Loading battle…</p></OverlayShell>}>
+      <Suspense fallback={<OverlayShell title={t('panel.battle')} wide><p>{t('panel.battleLoading')}</p></OverlayShell>}>
         <PokemonOverlay />
       </Suspense>
     ),

@@ -4,6 +4,7 @@ import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { useTranslation } from '@/i18n';
 import { usePortfolioStore, type RoomId } from '@/lib/store';
 import { AudioManager } from './AudioManager';
 import { RoomScene } from './RoomScene';
@@ -99,6 +100,7 @@ function SlowFrameGuard({ onSlow }: { onSlow: () => void }) {
 }
 
 export default function RoomStage({ roomId, activeObjectId, nearestHint, paused = false }: RoomStageProps) {
+  const { t } = useTranslation();
   const renderProfile = useMemo(() => getRenderProfile(), []);
   const [minDpr, maxDpr] = renderProfile.dpr;
   const [dpr, setDpr] = useState(maxDpr);
@@ -110,7 +112,7 @@ export default function RoomStage({ roomId, activeObjectId, nearestHint, paused 
   return (
     <>
       <AudioManager />
-      <section className="room-stage" aria-label="Interactive portfolio room">
+      <section className="room-stage" aria-label={t('hud.stage')}>
         <ErrorBoundary>
           <Canvas
             // the rescue recreates the WebGL context: antialiasing can only be chosen at creation
@@ -154,7 +156,7 @@ export default function RoomStage({ roomId, activeObjectId, nearestHint, paused 
         </ErrorBoundary>
         {panelOpen ? null : (
           <div className="hud">
-            <p>{nearestHint ? `Press E: ${nearestHint}` : 'Move near an object'}</p>
+            <p>{nearestHint ? t('hud.pressE', { hint: nearestHint }) : t('hud.moveNear')}</p>
           </div>
         )}
       </section>

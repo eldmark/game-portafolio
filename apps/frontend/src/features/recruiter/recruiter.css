@@ -571,3 +571,18 @@
   color: var(--color-ink);
   border-bottom-color: var(--color-amber);
 }
+
+/* language switch sits after the section links; on phones only the links scroll */
+.rp-bar nav {
+  min-width: 0;
+  margin-left: auto;
+}
+
+.rp-bar .rp-lang {
+  --panel-low: transparent;
+  border-color: var(--rp-rule-strong);
+}
+
+.rp-bar .rp-lang button {
+  min-height: 28px;
+}

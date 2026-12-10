@@ -22,6 +22,9 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useCharacterStore } from '@/lib/character-store';
+import { useTranslation } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
+import { LangSwitch } from '@/components/LangSwitch';
 import { logDialogue, trackVisit, endVisit } from '@/lib/api';
 import { getAnalyticsSessionId, getConsent, setConsent } from '@/lib/consent';
 import { LegalCard, LegalText } from '@/features/legal/Legal';
@@ -59,6 +62,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   const setMuted = usePortfolioStore((state) => state.setMuted);
   const currentTrackIndex = usePortfolioStore((state) => state.currentTrackIndex);
   const setCurrentTrackIndex = usePortfolioStore((state) => state.setCurrentTrackIndex);
+  const { t } = useTranslation();
   const trackIndex = normalizeTrackIndex(currentTrackIndex);
   const track = getMusicTrack(trackIndex);
   const [mixerOpen, setMixerOpen] = useState(false);
@@ -73,8 +77,8 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   if (minimized) {
     // just the record: it keeps spinning while music plays, a click brings the player back
     return (
-      <aside className={`vinyl-player vinyl-player-floating is-minimized ${muted ? 'is-paused' : ''}`.trim()} aria-label="Music player">
-        <button aria-label={`Show music player, ${track.title}`} className="vinyl-record" onClick={() => minimize(false)} type="button">
+      <aside className={`vinyl-player vinyl-player-floating is-minimized ${muted ? 'is-paused' : ''}`.trim()} aria-label={t('player.label')}>
+        <button aria-label={t('player.show', { title: track.title })} className="vinyl-record" onClick={() => minimize(false)} type="button">
           <span />
         </button>
       </aside>
@@ -89,9 +93,9 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   }
 
   return (
-    <aside className={`vinyl-player vinyl-player-${variant} ${muted ? 'is-paused' : ''}`.trim()} aria-label="Music player">
+    <aside className={`vinyl-player vinyl-player-${variant} ${muted ? 'is-paused' : ''}`.trim()} aria-label={t('player.label')}>
       <button
-        aria-label={muted ? 'Play music' : 'Mute music'}
+        aria-label={muted ? t('player.play') : t('player.mute')}
         className="vinyl-record"
         onClick={() => setMuted(!muted)}
         type="button"
@@ -102,19 +106,19 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
         <h2>{track.title}</h2>
         <p>{track.artist}</p>
       </div>
-      <div className="vinyl-controls" aria-label="Music controls">
-        <button aria-label="Previous song" onClick={() => changeTrack(-1)} type="button">
+      <div className="vinyl-controls" aria-label={t('player.controls')}>
+        <button aria-label={t('player.previous')} onClick={() => changeTrack(-1)} type="button">
           <SkipBack size={17} />
         </button>
-        <button aria-label={muted ? 'Play music' : 'Mute music'} onClick={() => setMuted(!muted)} type="button">
+        <button aria-label={muted ? t('player.play') : t('player.mute')} onClick={() => setMuted(!muted)} type="button">
           {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
         </button>
-        <button aria-label="Next song" onClick={() => changeTrack(1)} type="button">
+        <button aria-label={t('player.next')} onClick={() => changeTrack(1)} type="button">
           <SkipForward size={17} />
         </button>
         <button
           aria-expanded={mixerOpen}
-          aria-label="Volume levels"
+          aria-label={t('player.volumeLevels')}
           className={mixerOpen ? 'is-active' : ''}
           onClick={() => setMixerOpen((open) => !open)}
           type="button"
@@ -122,7 +126,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
           <SlidersHorizontal size={16} />
         </button>
         {variant === 'floating' ? (
-          <button aria-label="Minimize music player" onClick={() => minimize(true)} type="button">
+          <button aria-label={t('player.minimize')} onClick={() => minimize(true)} type="button">
             <Minimize2 size={16} />
           </button>
         ) : null}
@@ -135,6 +139,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
 function NameTagModal() {
   const hasSetName = useCharacterStore((state) => state.hasSetName);
   const setName = useCharacterStore((state) => state.setName);
+  const { t } = useTranslation();
   const [value, setValue] = useState('');
 
   if (hasSetName) return null;
@@ -147,21 +152,21 @@ function NameTagModal() {
         className="terms-modal"
         role="dialog"
       >
-        <p className="eyebrow">Welcome</p>
-        <h2 id="name-modal-title">What should we call you?</h2>
-        <p>This name appears as a tag above your character.</p>
+        <p className="eyebrow">{t('nameTag.welcome')}</p>
+        <h2 id="name-modal-title">{t('nameTag.title')}</h2>
+        <p>{t('nameTag.body')}</p>
         <input
           maxLength={20}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="Your name"
+          placeholder={t('nameTag.placeholder')}
           value={value}
         />
         <div className="terms-modal-actions">
-          <button className="primary-button" onClick={() => setName(value || 'Visitor')} type="button">
-            Continue
+          <button className="primary-button" onClick={() => setName(value || t('nameTag.visitor'))} type="button">
+            {t('nameTag.continue')}
           </button>
-          <button className="secondary-button" onClick={() => setName('Visitor')} type="button">
-            Skip
+          <button className="secondary-button" onClick={() => setName(t('nameTag.visitor'))} type="button">
+            {t('nameTag.skip')}
           </button>
         </div>
       </section>
@@ -175,6 +180,7 @@ function EntryScreen() {
   const audioStarted = usePortfolioStore((state) => state.audioStarted);
   const startAudio = usePortfolioStore((state) => state.startAudio);
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [consent, setConsentState] = useState(() => getConsent());
   const [showLegal, setShowLegal] = useState(false);
   const termsAccepted = consent !== null;
@@ -195,22 +201,21 @@ function EntryScreen() {
 
   return (
     <>
-      <section className={`entry-screen ${termsAccepted ? '' : 'is-locked'}`} aria-label="Portfolio entry menu">
+      <section className={`entry-screen ${termsAccepted ? '' : 'is-locked'}`} aria-label={t('entry.menuLabel')}>
+        <LangSwitch className="entry-lang" />
         <div className="entry-hero">
           <div className="entry-copy">
-            <h1>{aboutProfile.name}&apos;s Developer Room</h1>
-            <p className="eyebrow">Full-Stack Developer Portfolio</p>
-            <p>
-              Welcome to a little part of my head. Explore the room to see my work, skills, and experience. You can also use Recruiter Mode to view a more concise version of the portfolio.
-            </p>
+            <h1>{t('entry.title', { name: aboutProfile.name })}</h1>
+            <p className="eyebrow">{t('entry.eyebrow')}</p>
+            <p>{t('entry.intro')}</p>
             <div className="entry-actions">
               <button className="primary-button" onClick={() => enterPortfolio(false)} type="button">
                 <Map size={18} />
-                Enter Room
+                {t('entry.enter')}
               </button>
               <button className="secondary-button" onClick={() => navigate('/recruiter')} type="button">
                 <Laptop size={18} />
-                Recruiter Mode
+                {t('entry.recruiter')}
               </button>
               <button
                 className="secondary-button"
@@ -221,7 +226,7 @@ function EntryScreen() {
                 type="button"
               >
                 <Info size={18} />
-                About
+                {t('entry.about')}
               </button>
               <button
                 className="secondary-button"
@@ -232,14 +237,14 @@ function EntryScreen() {
                 type="button"
               >
                 <Settings size={18} />
-                Settings
+                {t('entry.settings')}
               </button>
             </div>
             <VinylMusicPlayer variant="entry" />
           </div>
-          <figure className="entry-portrait" aria-label={`${aboutProfile.name} portrait`}>
+          <figure className="entry-portrait" aria-label={t('entry.portrait', { name: aboutProfile.name })}>
             <img
-              alt={`${aboutProfile.name} portrait`}
+              alt={t('entry.portrait', { name: aboutProfile.name })}
               decoding="async"
               fetchPriority="high"
               height={1013}
@@ -262,28 +267,24 @@ function EntryScreen() {
             className="terms-modal"
             role="dialog"
           >
-            <p className="eyebrow">Terms &amp; privacy</p>
-            <h2 id="terms-modal-title">Can I count your visit?</h2>
-            <p id="terms-modal-copy">
-              With your permission the portfolio records anonymous usage: a random session ID, whether you used
-              Recruiter Mode, your device type, which sections you opened and how long you stayed. No ads, no
-              third-party trackers. Declining changes nothing in how the portfolio works. 
-            </p>
+            <p className="eyebrow">{t('consent.eyebrow')}</p>
+            <h2 id="terms-modal-title">{t('consent.title')}</h2>
+            <p id="terms-modal-copy">{t('consent.copy')}</p>
             {showLegal ? (
               <div className="terms-modal-legal">
                 <LegalText open />
               </div>
             ) : (
               <button className="legal-link" onClick={() => setShowLegal(true)} type="button">
-                Read the privacy notice and terms of use
+                {t('consent.readLegal')}
               </button>
             )}
             <div className="terms-modal-actions">
               <button className="primary-button" onClick={() => setConsent('accepted')} type="button">
-                Accept and continue
+                {t('consent.accept')}
               </button>
               <button className="secondary-button" onClick={() => setConsent('declined')} type="button">
-                Continue without analytics
+                {t('consent.decline')}
               </button>
             </div>
           </section>
@@ -296,31 +297,33 @@ function EntryScreen() {
 
 function RecruiterNav() {
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
+  const { t } = useTranslation();
   const muted = usePortfolioStore((state) => state.muted);
   const setMuted = usePortfolioStore((state) => state.setMuted);
 
   return (
-    <nav className="recruiter-nav" aria-label="Recruiter shortcuts">
-      <span className="recruiter-nav-brand">Recruiter Mode</span>
+    <nav className="recruiter-nav" aria-label={t('nav.label')}>
+      <span className="recruiter-nav-brand">{t('nav.brand')}</span>
       <button onClick={() => setOverlay('about')} type="button">
-        <UserRound size={15} /> About
+        <UserRound size={15} /> {t('nav.about')}
       </button>
       <button onClick={() => setOverlay('projects')} type="button">
-        <FolderKanban size={15} /> Projects
+        <FolderKanban size={15} /> {t('nav.projects')}
       </button>
       <button onClick={() => setOverlay('bookshelf')} type="button">
-        <BookOpen size={15} /> Skills
+        <BookOpen size={15} /> {t('nav.skills')}
       </button>
       <button onClick={() => setOverlay('computer')} type="button">
-        <FileText size={15} /> Resume
+        <FileText size={15} /> {t('nav.resume')}
       </button>
       <button onClick={() => setOverlay('mailbox')} type="button">
-        <Mail size={15} /> Contact
+        <Mail size={15} /> {t('nav.contact')}
       </button>
       <Link to="/recruiter">
-        <Briefcase size={15} /> Full page
+        <Briefcase size={15} /> {t('nav.fullPage')}
       </Link>
-      <button aria-label="Toggle audio" onClick={() => setMuted(!muted)} type="button">
+      <LangSwitch variant="hud" />
+      <button aria-label={t('nav.toggleAudio')} onClick={() => setMuted(!muted)} type="button">
         {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
       </button>
     </nav>
@@ -338,28 +341,29 @@ function TutorialMascot({
 }) {
   const tutorialSeen = usePortfolioStore((state) => state.tutorialSeen);
   const markTutorialSeen = usePortfolioStore((state) => state.markTutorialSeen);
+  const { t } = useTranslation();
 
   if (tutorialSeen) return null;
 
   const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-  const action = touch ? 'tap the action button' : 'press E';
+  const action = touch ? t('tutorial.actionTouch') : t('tutorial.actionKey');
   const tutorialText = !hasMoved
     ? touch
-      ? 'Drag the joystick to walk around the room.'
-      : 'Use WASD or arrow keys to move around the room.'
+      ? t('tutorial.moveTouch')
+      : t('tutorial.moveKeys')
     : !hasInteracted
       ? nearestHint
-        ? `Good. Now ${action}: ${nearestHint}.`
-        : `Good. Walk near a glowing marker, then ${action} to interact.`
-      : 'Great. You can keep exploring or use Recruiter shortcuts at the top.';
+        ? t('tutorial.nearHint', { action, hint: nearestHint })
+        : t('tutorial.nearMarker', { action })
+      : t('tutorial.great');
 
   return (
     <aside className="mascot-dialogue">
-      <p className="speaker">Pixel</p>
+      <p className="speaker">{t('tutorial.speaker')}</p>
       <p>{tutorialText}</p>
       <div className="dialogue-actions">
         <button onClick={markTutorialSeen} type="button">
-          Got it
+          {t('tutorial.gotIt')}
         </button>
       </div>
     </aside>
@@ -441,6 +445,8 @@ function RoomTransitionFade({ roomId }: { roomId: string }) {
 }
 
 export default function RoomExperience() {
+  const { t } = useTranslation();
+  const localized = useLocalized();
   const data = usePortfolioData();
   const enteredRoom = usePortfolioStore((state) => state.enteredRoom);
   const activeOverlay = usePortfolioStore((state) => state.activeOverlay);
@@ -556,14 +562,14 @@ export default function RoomExperience() {
           {closeUp ? null : <VinylMusicPlayer />}
           <Suspense
             fallback={
-              <section className="loading-screen" aria-label="Preparing the room">
-                Preparing the room…
+              <section className="loading-screen" aria-label={t('hud.loadingRoom')}>
+                {t('hud.loadingRoom')}
               </section>
             }
           >
             <RoomStage
               activeObjectId={nearestObject?.id ?? null}
-              nearestHint={nearestObject?.hint ?? null}
+              nearestHint={nearestObject ? localized.worldHint(nearestObject) : null}
               paused={Boolean(activeOverlay) && !closeUp}
               roomId={currentRoomId}
             />
@@ -578,14 +584,14 @@ export default function RoomExperience() {
             <TutorialMascot
               hasInteracted={hasInteracted}
               hasMoved={hasMoved}
-              nearestHint={nearestObject?.hint ?? null}
+              nearestHint={nearestObject ? localized.worldHint(nearestObject) : null}
             />
           )}
-          {closeUp ? null : <MobileControls label={activeOverlay ? null : (nearestObject?.label ?? null)} onInteract={interact} />}
+          {closeUp ? null : <MobileControls label={activeOverlay ? null : nearestObject ? localized.worldLabel(nearestObject) : null} onInteract={interact} />}
           {closeUp ? null : (
             <button className="floating-contact" onClick={() => setOverlay('mailbox')} type="button">
               <Mail size={18} />
-              Contact
+              {t('hud.contact')}
             </button>
           )}
         </>

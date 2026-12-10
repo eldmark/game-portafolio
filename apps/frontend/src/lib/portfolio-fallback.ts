@@ -24,6 +24,23 @@ export const aboutProfile = {
   linkedin: 'https://www.linkedin.com/in/marco-diaz21/',
 };
 
+/** Spanish overlay for aboutProfile; the other fields (name, links) do not change. */
+export const aboutProfileEs: Partial<typeof aboutProfile> = {
+  role: 'Ingeniero de Software Full Stack en Softlogic',
+  location: 'Guatemala · abierto a trabajo remoto',
+  summary:
+    'Construyo sistemas web de producción y servicios de IA, y me gusta bajar hasta el metal: un renderizador por software en Rust, un raycaster para el Game Boy Advance, el machine learning detrás de un proyecto de NASA Space Apps.',
+  direction:
+    'Quiero unirme a un equipo donde la confiabilidad del backend, una interfaz cuidada y un razonamiento técnico claro importen tanto como entregar.',
+};
+
+export const futureIdeasEs = [
+  'Explorar microservicios con Go y Kubernetes.',
+  'Profundizar en WebGL y shaders 3D avanzados.',
+  'Implementar pipelines de CI/CD para despliegues automáticos.',
+  'Contribuir a proyectos de código abierto del ecosistema de Node.js.',
+];
+
 export const futureIdeas = [
   'Exploring Microservices with Go and Kubernetes.',
   'Diving deeper into WebGL and advanced 3D shaders.',
@@ -32,6 +49,97 @@ export const futureIdeas = [
 ];
 
 export const fallbackTrophies: Trophy[] = portfolioTrophies;
+
+export const goalsEs: Record<string, { title: string; description: string }> = {
+  'goal-ship-portfolio': {
+    title: 'Publicar el portafolio interactivo',
+    description:
+      'Desplegar el cuarto 3D del portafolio en un servidor de producción con contratos tipados, CI/CD y analítica.',
+  },
+  'goal-open-source': {
+    title: 'Contribuir a un proyecto de código abierto',
+    description:
+      'Lograr que me acepten un pull request en un proyecto con más de 1k estrellas del ecosistema de Node.js.',
+  },
+  'goal-go-microservices': {
+    title: 'Construir un proyecto personal de microservicios en Go',
+    description:
+      'Diseñar y publicar un sistema distribuido pequeño con servicios en Go, colas de mensajes y Kubernetes.',
+  },
+  'goal-cloud-cert': {
+    title: 'Obtener una certificación en la nube',
+    description:
+      'Aprobar el examen AWS Solutions Architect Associate para respaldar mi experiencia en infraestructura.',
+  },
+};
+
+export const goalCategoriesEs: Record<string, string> = {
+  Technical: 'Técnica',
+  'Open Source': 'Código abierto',
+  Career: 'Carrera',
+};
+
+export const postsEs: Record<string, { title: string; body: string }> = {
+  'post-building-this-room': {
+    title: 'Cómo construir un portafolio por el que puedes caminar',
+    body: [
+      '# Cómo construir un portafolio por el que puedes caminar',
+      '',
+      'La mayoría de los portafolios son una página para hacer scroll. Yo quería que el mío se sintiera como un **lugar**: un cuarto acogedor de desarrollador donde cada objeto cuenta una parte de la historia.',
+      '',
+      '## El stack',
+      '',
+      '- React Three Fiber para la escena 3D',
+      '- Zustand para el estado del juego (posición del jugador, paneles, cuartos)',
+      '- Express + Prisma + PostgreSQL detrás de una API REST tipada',
+      '',
+      'Todo es un monorepo con un paquete de esquemas `zod` compartido, así el frontend y el backend nunca discrepan sobre las formas de los datos.',
+      '',
+      '## Lo que aprendí',
+      '',
+      'Mantener la escena liviana importa más que hacerla bonita. Geometría simple de cajas con *buena iluminación* le gana a los modelos pesados siempre.',
+    ].join('\n'),
+  },
+  'post-multi-room-refactor': {
+    title: 'De un cuarto a cinco: un refactor guiado por un registro',
+    body: [
+      '# De un cuarto a cinco',
+      '',
+      'La escena original tenía cada objeto interactivo escrito a mano. Agregar un segundo cuarto significó refactorizar hacia un **registro central de cuartos**.',
+      '',
+      '## El patrón del registro',
+      '',
+      'Cada cuarto es solo datos: punto de aparición, límites, colisiones, objetos y puertas.',
+      '',
+      '```ts',
+      'export const rooms: Record<RoomId, RoomDefinition> = {',
+      '  main: { id: "main", doors: [...], objects: [...] },',
+      '  goals: { ... },',
+      '};',
+      '```',
+      '',
+      'El componente de la escena dibuja el cuarto al que apunte el store. Las puertas son solo interactivos que llaman a `setRoom(targetRoom)`.',
+      '',
+      'Ahora un cuarto nuevo cuesta una entrada de datos, no una reescritura.',
+    ].join('\n'),
+  },
+  'post-production-lessons': {
+    title: 'Lecciones de desplegar en un servidor pequeño',
+    body: [
+      '# Lecciones de desplegar en un servidor pequeño',
+      '',
+      'Este portafolio corre en una VM con recursos limitados. Algunas cosas que ayudaron:',
+      '',
+      '1. Cargar con lazy-load la escena 3D pesada y los paneles con `React.lazy`',
+      '2. Poner límites de memoria de Docker por servicio',
+      '3. Servir datos de respaldo cuando la API está caída, para que el sitio *nunca se vea roto*',
+      '',
+      'El patrón de respaldo es simple: mostrar de inmediato los datos locales y cambiarlos por los de la API en vivo cuando la petición responda.',
+      '',
+      'Mira el despliegue en [el sitio en vivo](http://34.71.234.176.sslip.io/#/).',
+    ].join('\n'),
+  },
+};
 
 export const fallbackGoals: Goal[] = [
   {

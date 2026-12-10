@@ -1,103 +1,79 @@
 import { useEffect, useState } from 'react';
+import { Trans } from 'react-i18next';
+import { useLang, useTranslation } from '@/i18n';
 import { aboutProfile } from '@/lib/portfolio-fallback';
 import { getConsent, getStoredSessionId, resetConsent, setConsent, type Consent } from '@/lib/consent';
 
-export const LEGAL_UPDATED = 'December 8, 2026';
+export const LEGAL_UPDATED = new Date(Date.UTC(2026, 11, 8));
 
 // Everything below describes what the code actually does: lib/consent.ts, lib/api.ts
 // (trackVisit, logDialogue, endVisit, sendMessage) and the backend's rate limiter.
 // Change the text whenever that code changes.
 
 function PrivacyText() {
+  const { t } = useTranslation();
   return (
     <>
       <p>
-        This is the personal portfolio of {aboutProfile.name}, who is responsible for the data described here. Questions or
-        requests: <a href={`mailto:${aboutProfile.email}`}>{aboutProfile.email}</a>.
+        <Trans
+          components={{ mail: <a href={`mailto:${aboutProfile.email}`} /> }}
+          i18nKey="legal.privacy.intro"
+          values={{ name: aboutProfile.name, email: aboutProfile.email }}
+        />
       </p>
-      <h4>Analytics, only if you accept</h4>
-      <p>If you accept analytics, the portfolio records:</p>
+      <h4>{t('legal.privacy.analyticsH')}</h4>
+      <p>{t('legal.privacy.analyticsLead')}</p>
       <ul>
-        <li>a random session ID created in your browser, not linked to your name or to any account;</li>
-        <li>whether you used Recruiter Mode and how long the visit lasted;</li>
-        <li>your device type, from the first 80 characters of your browser&apos;s user agent;</li>
-        <li>which sections of the room you opened (for example &ldquo;projects&rdquo; or &ldquo;mailbox&rdquo;).</li>
+        <li>{t('legal.privacy.a1')}</li>
+        <li>{t('legal.privacy.a2')}</li>
+        <li>{t('legal.privacy.a3')}</li>
+        <li>{t('legal.privacy.a4')}</li>
       </ul>
-      <p>
-        These numbers show which parts of the portfolio are useful, so I can improve it. If you decline, none of this is
-        sent and the portfolio works the same.
-      </p>
-      <h4>What is never collected</h4>
-      <p>
-        No advertising or third-party analytics, no tracking cookies, no fingerprinting and no location. The name tag you
-        give your character stays in your browser.
-      </p>
-      <h4>Contact form</h4>
-      <p>
-        If you write through the mailbox, your name, email and message are stored in the portfolio database and delivered
-        to my inbox through Resend, an email delivery service. I use them only to reply.
-      </p>
-      <h4>Security logs</h4>
-      <p>
-        To stop abuse, the API counts requests per IP address in memory for up to an hour; these counters are never written to disk.
-        The hosting server may keep standard access logs (IP address, time, page) for security and troubleshooting. They
-        are not used for analytics.
-      </p>
-      <h4>Your choices</h4>
-      <p>
-        You can withdraw consent at any time with the button on this card; it also deletes the session ID from your
-        browser. To see or delete the data of a session, or a message you sent, email me with the session ID shown here
-        or the address you wrote from, and I will remove it.
-      </p>
-      <p>
-        Stored in your browser: your consent choice, the session ID (only if you accepted), your character name and your volume levels.
-      </p>
+      <p>{t('legal.privacy.analyticsWhy')}</p>
+      <h4>{t('legal.privacy.neverH')}</h4>
+      <p>{t('legal.privacy.never')}</p>
+      <h4>{t('legal.privacy.contactH')}</h4>
+      <p>{t('legal.privacy.contact')}</p>
+      <h4>{t('legal.privacy.logsH')}</h4>
+      <p>{t('legal.privacy.logs')}</p>
+      <h4>{t('legal.privacy.choicesH')}</h4>
+      <p>{t('legal.privacy.choices')}</p>
+      <p>{t('legal.privacy.stored')}</p>
     </>
   );
 }
 
 function TermsText() {
+  const { t } = useTranslation();
   return (
     <>
-      <p>
-        This site shows my work as a software engineer. You are welcome to explore it, share links to it and use it to
-        evaluate me for a role.
-      </p>
+      <p>{t('legal.terms.intro')}</p>
       <ul>
-        <li>
-          The text, images and 3D scenes of this site are mine unless marked otherwise. The code of each project follows
-          the license in its own repository.
-        </li>
-        <li>Please don&apos;t copy the site&apos;s design or assets wholesale, or send automated traffic that slows it down.</li>
-        <li>Don&apos;t use the contact form for spam or advertising.</li>
-        <li>
-          Names and logos of third parties (NASA Space Apps, AWS, Universidad del Valle de Guatemala, the Quetzpaciales
-          team and others) belong to their owners. Mentioning them describes my participation and does not imply
-          endorsement.
-        </li>
-        <li>
-          The site is provided as is. Links to external sites and live demos are outside my control and may change or go
-          offline.
-        </li>
+        {(['t1', 't2', 't3', 't4', 't5'] as const).map((key) => (
+          <li key={key}>{t(`legal.terms.${key}`)}</li>
+        ))}
       </ul>
-      <p>If these terms or the privacy notice change, the date below changes too.</p>
+      <p>{t('legal.terms.outro')}</p>
     </>
   );
 }
 
 /** Full text, used in the consent dialog and in the landing card. */
 export function LegalText({ open = false }: { open?: boolean }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(LEGAL_UPDATED);
   return (
     <div className="legal-text">
       <details open={open}>
-        <summary>Privacy &amp; analytics</summary>
+        <summary>{t('legal.privacyTitle')}</summary>
         <PrivacyText />
       </details>
       <details>
-        <summary>Terms of use</summary>
+        <summary>{t('legal.termsTitle')}</summary>
         <TermsText />
       </details>
-      <p className="legal-updated">Last updated {LEGAL_UPDATED}</p>
+      <p className="legal-updated">{t('legal.updated', { date })}</p>
     </div>
   );
 }
@@ -118,40 +94,38 @@ function useConsent() {
 
 /** Card at the bottom of the landing: a short summary, the full text and the consent switch. */
 export function LegalCard() {
+  const { t } = useTranslation();
   const consent = useConsent();
   const sessionId = consent === 'accepted' ? getStoredSessionId() : null;
 
   return (
     <section aria-labelledby="legal-title" className="legal-card" id="legal">
       <div className="legal-card-head">
-        <p className="eyebrow">Terms &amp; privacy</p>
-        <h2 id="legal-title">What this portfolio records, and why</h2>
-        <p>
-          Anonymous visit statistics, only if you accept them; your messages, only if you write. No ads, no third-party
-          trackers.
-        </p>
+        <p className="eyebrow">{t('legal.eyebrow')}</p>
+        <h2 id="legal-title">{t('legal.title')}</h2>
+        <p>{t('legal.summary')}</p>
         <div className="legal-consent">
           <span className={`legal-status is-${consent ?? 'unset'}`}>
-            {consent === 'accepted' ? 'Analytics on' : consent === 'declined' ? 'Analytics off' : 'No choice yet'}
+            {consent === 'accepted' ? t('legal.on') : consent === 'declined' ? t('legal.off') : t('legal.unset')}
           </span>
           {consent === 'accepted' ? (
             <button className="legal-button" onClick={() => setConsent('declined')} type="button">
-              Withdraw consent
+              {t('legal.withdraw')}
             </button>
           ) : (
             <button className="legal-button" onClick={() => setConsent('accepted')} type="button">
-              Allow analytics
+              {t('legal.allow')}
             </button>
           )}
           {consent ? (
             <button className="legal-link" onClick={resetConsent} type="button">
-              Ask me again
+              {t('legal.askAgain')}
             </button>
           ) : null}
         </div>
         {sessionId ? (
           <p className="legal-session">
-            Your session ID: <code>{sessionId}</code>
+            {t('legal.session')} <code>{sessionId}</code>
           </p>
         ) : null}
       </div>

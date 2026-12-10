@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { BOOK, READING_FIT, skillBooks, type SkillBook } from '@/lib/bookshelf';
 import { usePortfolioStore } from '@/lib/store';
+import { i18n } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
 import { room } from './palette';
 import { Block, seeded } from './shared';
 
@@ -94,7 +96,7 @@ function paintCover(book: SkillBook) {
     ctx.fillStyle = '#F4D9A8';
     ctx.font = `500 18px ${mono}`;
     ctx.textAlign = 'center';
-    ctx.fillText('SKILL SHELF', 200, 80);
+    ctx.fillText(i18n.t('closeup.skillShelf'), 200, 80);
     ctx.fillStyle = '#FBF3E4';
     ctx.font = `600 44px ${display}`;
     wrap(ctx, book.title, 300).forEach((line, index) => ctx.fillText(line, 200, 190 + index * 52));
@@ -262,11 +264,13 @@ function FillerBooks() {
 
 /** The bookshelf's middle row: one book per CV skill line. */
 export function SkillBooks() {
+  const localized = useLocalized();
+  const books = useMemo(() => skillBooks.map((book) => localized.skillBook(book)), [localized]);
   const gap = 0.012;
-  const start = -((skillBooks.length * (T + gap) - gap) / 2) + T / 2;
+  const start = -((books.length * (T + gap) - gap) / 2) + T / 2;
   return (
     <>
-      {skillBooks.map((book, index) => (
+      {books.map((book, index) => (
         <Book book={book} key={book.id} z={start + index * (T + gap)} />
       ))}
       <FillerBooks />
