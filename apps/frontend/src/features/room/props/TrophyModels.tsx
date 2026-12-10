@@ -23,7 +23,7 @@ function extruded(shape: TrophyShape) {
 }
 
 function TrophyModel({ trophy, position, highlighted }: { trophy: Trophy; position: [number, number, number]; highlighted: boolean }) {
-  const style = trophyStyle(trophy.category);
+  const style = trophyStyle(trophy.category, trophy.icon);
   const group = useRef<THREE.Group>(null);
   const hovered = useRef(false);
   const geometry = useMemo(() => (outlines[style.shape] ? extruded(style.shape) : null), [style.shape]);

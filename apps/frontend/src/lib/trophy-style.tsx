@@ -18,8 +18,26 @@ const styles: Record<string, TrophyStyle> = {
 
 const fallback: TrophyStyle = { shape: 'cup', color: '#FFB55E', deep: '#A8621A', glyph: TrophyIcon, label: 'Trophy' };
 
-export function trophyStyle(category: string): TrophyStyle {
-  return styles[category.trim().toLowerCase()] ?? { ...fallback, label: category };
+export const trophyShapes: { shape: TrophyShape; label: string }[] = [
+  { shape: 'cup', label: 'Cup' },
+  { shape: 'shield', label: 'Shield' },
+  { shape: 'medal', label: 'Medal' },
+  { shape: 'hex', label: 'Plaque' },
+  { shape: 'star', label: 'Star' },
+];
+
+const isShape = (value: string | null | undefined): value is TrophyShape => trophyShapes.some((item) => item.shape === value);
+
+/** Known categories, offered as suggestions when adding a trophy. */
+export const trophyCategories = Object.keys(styles);
+
+/**
+ * Color, glyph and label come from the category; `shape` (stored in the trophy's `icon` field
+ * from the admin) overrides the category's default shape on the shelf and in the badge.
+ */
+export function trophyStyle(category: string, shape?: string | null): TrophyStyle {
+  const base = styles[category.trim().toLowerCase()] ?? { ...fallback, label: category };
+  return isShape(shape) ? { ...base, shape } : base;
 }
 
 const shapes: Record<TrophyShape, string> = {
@@ -31,8 +49,8 @@ const shapes: Record<TrophyShape, string> = {
 };
 
 /** A small illustrated badge: metal-gradient shape, inner rim and the category glyph. */
-export function TrophyBadge({ category, size = 56 }: { category: string; size?: number }) {
-  const style = trophyStyle(category);
+export function TrophyBadge({ category, shape, size = 56 }: { category: string; shape?: string | null; size?: number }) {
+  const style = trophyStyle(category, shape);
   const id = useId().replace(/:/g, '');
   const Glyph = style.glyph;
   const glyphCenterY = style.shape === 'medal' ? 38 : style.shape === 'cup' ? 24 : 32;

@@ -1,4 +1,5 @@
 import { useState, useEffect, FormEvent, Suspense, lazy } from 'react';
+import { TrophyBadge, trophyCategories, trophyShapes } from '@/lib/trophy-style';
 import { NavLink, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -1030,12 +1031,19 @@ function SkillModal({
               />
             </div>
             <div className="input-group">
-              <label>Category</label>
+              <label htmlFor="trophy-category">Category</label>
               <input
+                id="trophy-category"
+                list="trophy-categories"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 required
               />
+              <datalist id="trophy-categories">
+                {trophyCategories.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
             </div>
             <div className="input-group">
               <label>Level (1-5)</label>
@@ -1492,12 +1500,19 @@ function GoalModal({
               />
             </div>
             <div className="input-group">
-              <label>Category</label>
+              <label htmlFor="trophy-category">Category</label>
               <input
+                id="trophy-category"
+                list="trophy-categories"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 required
               />
+              <datalist id="trophy-categories">
+                {trophyCategories.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
             </div>
             <div className="input-group admin-form-full">
               <label>Description</label>
@@ -1634,7 +1649,7 @@ function TrophyManager() {
               <th>Title</th>
               <th>Category</th>
               <th>Earned</th>
-              <th>Icon</th>
+              <th>Shape</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -1647,7 +1662,7 @@ function TrophyManager() {
                 <td>{trophy.category}</td>
                 <td className="text-xs">{new Date(trophy.dateEarned).toLocaleDateString()}</td>
                 <td>
-                  <code className="text-xs">{trophy.icon || '—'}</code>
+                  <TrophyBadge category={trophy.category} shape={trophy.icon} size={28} />
                 </td>
                 <td>
                   <div className="admin-actions">
@@ -1764,12 +1779,19 @@ function TrophyModal({
               />
             </div>
             <div className="input-group">
-              <label>Category</label>
+              <label htmlFor="trophy-category">Category</label>
               <input
+                id="trophy-category"
+                list="trophy-categories"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 required
               />
+              <datalist id="trophy-categories">
+                {trophyCategories.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
             </div>
             <div className="input-group admin-form-full">
               <label>Description</label>
@@ -1779,14 +1801,24 @@ function TrophyModal({
                 required
               />
             </div>
-            <div className="input-group">
-              <label>Icon (lucide name)</label>
-              <input
-                value={formData.icon || ''}
-                onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                placeholder="e.g. Trophy, Medal, Award"
-              />
-            </div>
+            <fieldset className="input-group admin-form-full trophy-shape-picker">
+              <legend>Shape on the shelf</legend>
+              <div role="radiogroup" aria-label="Shape on the shelf">
+                {[{ shape: '', label: 'From category' }, ...trophyShapes].map((option) => (
+                  <label className={(formData.icon || '') === option.shape ? 'is-selected' : ''} key={option.label}>
+                    <input
+                      checked={(formData.icon || '') === option.shape}
+                      name="trophy-shape"
+                      onChange={() => setFormData({ ...formData, icon: option.shape })}
+                      type="radio"
+                      value={option.shape}
+                    />
+                    <TrophyBadge category={formData.category || 'trophy'} shape={option.shape || null} size={44} />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div className="input-group">
               <label>Date Earned</label>
               <input
