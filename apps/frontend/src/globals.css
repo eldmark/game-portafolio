@@ -3916,3 +3916,10 @@ code {
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
   }
 }
+
+/* phones: the portrait lives in About; the landing stays text and actions */
+@media (max-width: 760px) {
+  .entry-portrait {
+    display: none;
+  }
+}
