@@ -348,10 +348,11 @@ export function NightWindow() {
 export function Telescope() {
   return (
     <group position={[3.7, 0, -2.95]} rotation={[0, 0.5, 0]}>
+      {/* legs meet under the mount and spread on the floor */}
       {[0, 1, 2].map((i) => {
         const a = (i / 3) * Math.PI * 2;
         return (
-          <mesh castShadow key={i} position={[Math.cos(a) * 0.2, 0.42, Math.sin(a) * 0.2]} rotation={[Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42]}>
+          <mesh castShadow key={i} position={[Math.cos(a) * 0.2, 0.42, Math.sin(a) * 0.2]} rotation={[-Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42]}>
             <cylinderGeometry args={[0.018, 0.018, 0.9, 8]} />
             <meshStandardMaterial color={room.umber} />
           </mesh>

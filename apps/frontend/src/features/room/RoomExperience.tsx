@@ -16,6 +16,7 @@ import {
   SkipBack,
   SkipForward,
   UserRound,
+  Minimize2,
   SlidersHorizontal,
   Volume2,
   VolumeX,
@@ -51,6 +52,8 @@ function createSessionId() {
   return `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+const PLAYER_MIN_KEY = 'portfolio-player-minimized';
+
 function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'floating' }) {
   const muted = usePortfolioStore((state) => state.muted);
   const setMuted = usePortfolioStore((state) => state.setMuted);
@@ -59,6 +62,24 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   const trackIndex = normalizeTrackIndex(currentTrackIndex);
   const track = getMusicTrack(trackIndex);
   const [mixerOpen, setMixerOpen] = useState(false);
+  const [minimized, setMinimized] = useState(() => variant === 'floating' && localStorage.getItem(PLAYER_MIN_KEY) === '1');
+
+  function minimize(next: boolean) {
+    setMinimized(next);
+    setMixerOpen(false);
+    localStorage.setItem(PLAYER_MIN_KEY, next ? '1' : '0');
+  }
+
+  if (minimized) {
+    // just the record: it keeps spinning while music plays, a click brings the player back
+    return (
+      <aside className={`vinyl-player vinyl-player-floating is-minimized ${muted ? 'is-paused' : ''}`.trim()} aria-label="Music player">
+        <button aria-label={`Show music player, ${track.title}`} className="vinyl-record" onClick={() => minimize(false)} type="button">
+          <span />
+        </button>
+      </aside>
+    );
+  }
 
   function changeTrack(direction: 1 | -1) {
     setCurrentTrackIndex((trackIndex + direction + musicTracks.length) % musicTracks.length);
@@ -68,7 +89,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   }
 
   return (
-    <aside className={`vinyl-player vinyl-player-${variant}`} aria-label="Music player">
+    <aside className={`vinyl-player vinyl-player-${variant} ${muted ? 'is-paused' : ''}`.trim()} aria-label="Music player">
       <button
         aria-label={muted ? 'Play music' : 'Mute music'}
         className="vinyl-record"
@@ -78,7 +99,6 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
         <span />
       </button>
       <div className="vinyl-track">
-        <p className="eyebrow">Now Playing</p>
         <h2>{track.title}</h2>
         <p>{track.artist}</p>
       </div>
@@ -101,6 +121,11 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
         >
           <SlidersHorizontal size={16} />
         </button>
+        {variant === 'floating' ? (
+          <button aria-label="Minimize music player" onClick={() => minimize(true)} type="button">
+            <Minimize2 size={16} />
+          </button>
+        ) : null}
       </div>
       {mixerOpen ? <VolumeMixer className="vinyl-mixer" /> : null}
     </aside>
