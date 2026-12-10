@@ -112,7 +112,7 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
 }));
 
 // screenshot builds (`vite build --mode shots`) expose the store so scripts can drive the room
-if (import.meta.env.MODE === 'shots') (window as unknown as { __store: unknown }).__store = usePortfolioStore;
+if (import.meta.env?.MODE === 'shots') (window as unknown as { __store: unknown }).__store = usePortfolioStore;
 
 /** Origin rect for a page that grows out of a DOM element. */
 export function originFromElement(element: Element | null | undefined): OriginRect | null {
