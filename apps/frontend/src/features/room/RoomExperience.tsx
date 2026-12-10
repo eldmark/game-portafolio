@@ -2,7 +2,7 @@
 
 import { Link, useNavigate } from 'react-router-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { m } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   BookOpen,
   Briefcase,
@@ -12,11 +12,11 @@ import {
   Laptop,
   Mail,
   Map,
+  Music,
   Settings,
   SkipBack,
   SkipForward,
   UserRound,
-  Minimize2,
   Pause,
   Play,
 } from 'lucide-react';
@@ -52,9 +52,8 @@ function createSessionId() {
   return `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-const PLAYER_MIN_KEY = 'portfolio-player-minimized';
-
-function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'floating' }) {
+/** The landing's music player; in the room the music lives in Settings and a toast names each song. */
+function VinylMusicPlayer() {
   const muted = usePortfolioStore((state) => state.muted);
   const setMuted = usePortfolioStore((state) => state.setMuted);
   const currentTrackIndex = usePortfolioStore((state) => state.currentTrackIndex);
@@ -62,23 +61,6 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   const { t } = useTranslation();
   const trackIndex = normalizeTrackIndex(currentTrackIndex);
   const track = getMusicTrack(trackIndex);
-  const [minimized, setMinimized] = useState(() => variant === 'floating' && localStorage.getItem(PLAYER_MIN_KEY) === '1');
-
-  function minimize(next: boolean) {
-    setMinimized(next);
-    localStorage.setItem(PLAYER_MIN_KEY, next ? '1' : '0');
-  }
-
-  if (minimized) {
-    // just the record: it keeps spinning while music plays, a click brings the player back
-    return (
-      <aside className={`vinyl-player vinyl-player-floating is-minimized ${muted ? 'is-paused' : ''}`.trim()} aria-label={t('player.label')}>
-        <button aria-label={t('player.show', { title: track.title })} className="vinyl-record" onClick={() => minimize(false)} type="button">
-          <span />
-        </button>
-      </aside>
-    );
-  }
 
   function changeTrack(direction: 1 | -1) {
     setCurrentTrackIndex((trackIndex + direction + musicTracks.length) % musicTracks.length);
@@ -88,7 +70,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   }
 
   return (
-    <aside className={`vinyl-player vinyl-player-${variant} ${muted ? 'is-paused' : ''}`.trim()} aria-label={t('player.label')}>
+    <aside className={`vinyl-player vinyl-player-entry ${muted ? 'is-paused' : ''}`.trim()} aria-label={t('player.label')}>
       <button
         aria-label={muted ? t('player.play') : t('player.pause')}
         className="vinyl-record"
@@ -111,13 +93,43 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
         <button aria-label={t('player.next')} onClick={() => changeTrack(1)} type="button">
           <SkipForward size={17} />
         </button>
-        {variant === 'floating' ? (
-          <button aria-label={t('player.minimize')} onClick={() => minimize(true)} type="button">
-            <Minimize2 size={16} />
-          </button>
-        ) : null}
       </div>
     </aside>
+  );
+}
+
+/** Names the song for a few seconds whenever one starts playing. */
+function NowPlayingToast() {
+  const { t } = useTranslation();
+  const muted = usePortfolioStore((state) => state.muted);
+  const trackIndex = normalizeTrackIndex(usePortfolioStore((state) => state.currentTrackIndex));
+  const [visible, setVisible] = useState(false);
+  const track = getMusicTrack(trackIndex);
+
+  useEffect(() => {
+    if (muted) return;
+    setVisible(true);
+    const timer = window.setTimeout(() => setVisible(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [muted, trackIndex]);
+
+  return (
+    <AnimatePresence>
+      {visible && !muted ? (
+        <m.p
+          animate={{ opacity: 1, y: 0 }}
+          aria-live="polite"
+          className="now-playing"
+          exit={{ opacity: 0, y: -8 }}
+          initial={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+        >
+          <Music aria-hidden="true" size={15} />
+          <span className="sr-only">{t('player.nowPlaying')}</span>
+          <strong>{track.title}</strong> {track.artist}
+        </m.p>
+      ) : null}
+    </AnimatePresence>
   );
 }
 
@@ -218,7 +230,7 @@ function EntryScreen() {
                 {t('entry.settings')}
               </button>
             </div>
-            <VinylMusicPlayer variant="entry" />
+            <VinylMusicPlayer />
           </div>
           <figure className="entry-portrait" aria-label={t('entry.portrait', { name: aboutProfile.name })}>
             <img
@@ -537,7 +549,7 @@ export default function RoomExperience() {
           />
           <RecruiterNav />
           {/* the player would cover the furniture during a close-up */}
-          {closeUp ? null : <VinylMusicPlayer />}
+          <NowPlayingToast />
           <Suspense
             fallback={
               <section className="loading-screen" aria-label={t('hud.loadingRoom')}>

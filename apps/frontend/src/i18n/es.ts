@@ -44,14 +44,13 @@ export const es: Messages = {
     visitor: 'Visitante',
   },
   player: {
+    nowPlaying: 'Sonando',
     label: 'Reproductor de música',
-    show: 'Mostrar el reproductor de música, {{title}}',
     play: 'Reproducir música',
     pause: 'Pausar música',
     previous: 'Canción anterior',
     next: 'Siguiente canción',
     controls: 'Controles de música',
-    minimize: 'Minimizar el reproductor',
   },
   mixer: { label: 'Volumen', music: 'Música', effects: 'Efectos', ambience: 'Ambiente' },
   nav: {

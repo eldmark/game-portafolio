@@ -327,14 +327,6 @@ code {
   animation: vinyl-player-in 0.64s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.vinyl-player-floating {
-  position: fixed;
-  z-index: 17;
-  top: 84px;
-  left: 16px;
-  width: min(410px, calc(100vw - 32px));
-}
-
 .vinyl-record {
   position: relative;
   display: grid;
@@ -372,19 +364,6 @@ code {
 
 .vinyl-player.is-paused .vinyl-record {
   animation-play-state: paused;
-}
-
-/* minimized: only the record, which still spins while music plays */
-.vinyl-player.is-minimized {
-  width: auto;
-  grid-template-columns: auto;
-  padding: 6px;
-  border-radius: 50%;
-}
-
-.vinyl-player.is-minimized .vinyl-record {
-  display: grid;
-  width: 52px;
 }
 
 .vinyl-track {
@@ -1315,12 +1294,6 @@ code {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     padding: 8px 10px;
-  }
-
-  .vinyl-player-floating {
-    top: 86px;
-    left: 12px;
-    width: calc(100vw - 24px);
   }
 
   .vinyl-record {
@@ -3786,23 +3759,6 @@ code {
     height: 19px;
   }
 
-  .vinyl-player-floating {
-    top: 72px;
-  }
-
-  .vinyl-player-floating .vinyl-record {
-    display: grid;
-    width: 40px;
-  }
-
-  .vinyl-player-floating:not(.is-minimized) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .vinyl-player-floating.is-minimized {
-    width: auto;
-  }
-
   .vinyl-controls button {
     width: 36px;
     height: 36px;
@@ -3882,4 +3838,47 @@ code {
 
 .vinyl-player-entry {
   width: min(560px, 100%);
+}
+
+/* ── The song's name, for a few seconds whenever one starts ── */
+.now-playing {
+  position: fixed;
+  z-index: 16;
+  top: 76px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid rgba(244, 238, 230, 0.12);
+  border-radius: 999px;
+  background: rgba(23, 27, 38, 0.82);
+  color: rgba(244, 238, 230, 0.72);
+  font-size: 13px;
+  white-space: nowrap;
+  translate: -50% 0;
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.now-playing strong {
+  color: var(--color-paper);
+  font-weight: 600;
+}
+
+.now-playing svg {
+  color: var(--color-amber);
+}
+
+/* phones: the icon nav sits centred */
+@media (max-width: 760px) {
+  .recruiter-nav {
+    left: 50%;
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    translate: -50% 0;
+    gap: 4px;
+  }
 }

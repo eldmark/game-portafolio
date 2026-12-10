@@ -44,14 +44,13 @@ export const en = {
     visitor: 'Visitor',
   },
   player: {
+    nowPlaying: 'Now playing',
     label: 'Music player',
-    show: 'Show music player, {{title}}',
     play: 'Play music',
     pause: 'Pause music',
     previous: 'Previous song',
     next: 'Next song',
     controls: 'Music controls',
-    minimize: 'Minimize music player',
   },
   mixer: { label: 'Volume', music: 'Music', effects: 'Effects', ambience: 'Ambience' },
   nav: {
