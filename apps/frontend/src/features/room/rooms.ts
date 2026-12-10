@@ -169,7 +169,7 @@ export const rooms: Record<RoomId, RoomDefinition> = {
       {
         id: 'projects',
         label: 'Project Board',
-        hint: 'Inspect project architecture',
+        hint: 'See the highlighted projects',
         overlay: 'posters',
         position: [0, 1.55, -3.5],
         size: [2.4, 1.4, 0.18],
@@ -210,17 +210,6 @@ export const rooms: Record<RoomId, RoomDefinition> = {
         size: [0.55, 1.9, 1.35],
         interactionDistance: 1.5,
         markerPosition: [3.15, 0.02, -1.14],
-      },
-      {
-        id: 'posters',
-        label: 'Highlights wall',
-        hint: 'See this year’s highlights',
-        overlay: 'posters',
-        position: [1.95, 1.72, -3.51],
-        size: [1.22, 1.34, 0.14],
-        interactionDistance: 1.35,
-        // button on the floor
-        markerPosition: [1.96, 0.02, -3.13],
       },
       {
         id: 'future',

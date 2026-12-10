@@ -102,7 +102,7 @@ export const en = {
   },
   world: {
     computer: { label: 'Computer', hint: 'Open the professional hub' },
-    projects: { label: 'Project Board', hint: 'Inspect project architecture' },
+    projects: { label: 'Project Board', hint: 'See the highlighted projects' },
     mailbox: { label: 'Mailbox', hint: 'Send a contact message' },
     about: { label: 'Portrait', hint: 'Read the about section' },
     bookshelf: { label: 'Bookshelf', hint: 'Open technology notes' },

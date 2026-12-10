@@ -99,11 +99,12 @@ function ProjectNode({ project, index, position, hover, closeUp }: { project: Pr
             onPointerEnter={() => setHover(true)}
             onPointerLeave={() => setHover(false)}
             style={{
-              all: 'unset', cursor: 'pointer', whiteSpace: 'nowrap', transform: `translateY(-50%) scale(${on ? 1.2 : 1})`, transformOrigin: 'left center',
+              all: 'unset', cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: 'min(220px, 28vw)', overflow: 'hidden', textOverflow: 'ellipsis', transform: `translateY(-50%) scale(${on ? 1.2 : 1})`, transformOrigin: 'left center',
               transition: 'transform 140ms ease, color 140ms ease, background 140ms ease', padding: '4px min(10px, 2vw)', borderRadius: 4,
-              font: '600 min(13px, 2.4vw)/1.2 "JetBrains Mono Variable", ui-monospace, monospace', display: 'block',
+              font: '600 min(13px, 3vw)/1.2 "Instrument Sans Variable", system-ui, sans-serif', display: 'block',
               color: on ? '#fff6dc' : '#d9ece8', background: on ? 'rgba(212,160,60,0.85)' : 'rgba(18,24,22,0.78)', textShadow: on ? 'none' : '0 1px 2px #000',
             }}
+            title={localize(project).title.split(/\s+[—–]\s+/)[0]}
             type="button"
           >
             {localize(project).title.split(/\s+[—–]\s+/)[0]}

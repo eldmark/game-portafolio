@@ -502,21 +502,38 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
   );
 }
 
-/** Projects as a grid; "Know more" opens the full project page, grown out of the card. */
+/** One line per project: year, title, its headline number and stack. The row opens the page. */
+function ProjectRow({ project, onOpen }: { project: Pick<Project, 'slug' | 'title' | 'stack'>; onOpen: (row: HTMLElement) => void }) {
+  const { t } = useTranslation();
+  const extras = useLocalized().extra(project.slug);
+  return (
+    <button className="project-row" onClick={(event) => onOpen(event.currentTarget)} type="button">
+      <span className="project-row-year">{extras?.year ?? ''}</span>
+      <span className="project-row-main">
+        <strong>{project.title}</strong>
+        {extras?.highlight ? <span className="project-row-highlight">{extras.highlight}</span> : null}
+      </span>
+      <span aria-hidden="true" className="project-row-stack">
+        {project.stack.slice(0, 3).map((tech) => (getTechIcon(tech) ? <TechIcon key={tech} name={tech} size={18} /> : null))}
+      </span>
+      <ArrowRight aria-hidden="true" className="card-toggle-arrow" size={18} />
+      <span className="sr-only">{t('project.knowMore')}</span>
+    </button>
+  );
+}
+
+/** Projects as a list; a row opens the full project page, grown out of the row. */
 function ProjectBoard({ projects }: { projects: Project[] }) {
   const openProject = usePortfolioStore((state) => state.openProject);
   const slugs = projects.map((project) => project.slug);
   return (
-    <div className="project-grid project-board-grid">
+    <ul className="project-list">
       {projects.map((project) => (
-        <div data-project={project.slug} key={project.id}>
-          <ProjectBoardCard
-            onOpen={(card) => openProject(project.slug, slugs, originFromElement(card))}
-            project={project}
-          />
-        </div>
+        <li data-project={project.slug} key={project.id}>
+          <ProjectRow onOpen={(row) => openProject(project.slug, slugs, originFromElement(row))} project={project} />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -920,7 +937,21 @@ function BookshelfOverlay() {
 function CenterpieceOverlay() {
   const { t } = useTranslation();
   const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
-  return <CloseUpBar hint={t('closeup.centerpieceHint')} title={t(`world.centerpiece.${currentRoomId}`)} />;
+  const openProject = usePortfolioStore((state) => state.openProject);
+  const localized = useLocalized();
+  const projects = portfolioProjects.filter((project) => project.themes.includes(currentRoomId as RoomTheme));
+  const slugs = projects.map((project) => project.slug);
+  return (
+    <CloseUpBar hint={t('closeup.centerpieceHint')} title={t(`world.centerpiece.${currentRoomId}`)}>
+      <div aria-label={t('closeup.centerpieceHint')} className="closeup-chips" role="group">
+        {projects.map((project) => (
+          <button key={project.slug} onClick={(event) => openProject(project.slug, slugs, originFromElement(event.currentTarget))} type="button">
+            {localized.project(project).title.split(/[—–]/)[0]!.trim()}
+          </button>
+        ))}
+      </div>
+    </CloseUpBar>
+  );
 }
 
 function PostersOverlay({ projects }: { projects: Project[] }) {
@@ -1106,6 +1137,7 @@ const trophyProjects = new Map(portfolioTrophies.map((trophy) => [trophy.title, 
 const projectsBySlug = new Map(portfolioProjects.map((project) => [project.slug, project]));
 
 function TrophyStory({ trophy: rawTrophy }: { trophy: TrophyItem }) {
+  const openProject = usePortfolioStore((state) => state.openProject);
   const { t } = useTranslation();
   const localized = useLocalized();
   const trophy = localized.trophy(rawTrophy);
@@ -1140,35 +1172,21 @@ function TrophyStory({ trophy: rawTrophy }: { trophy: TrophyItem }) {
         </div>
       </header>
       <p>{trophy.description}</p>
-      {projects.map((project) => {
-        const cover = project.thumbnail ?? (project.gifDemo?.match(/\.(mp4|webm)$/i) ? posterFor(project.gifDemo) : undefined);
-        return (
-          <section className="trophy-project" key={project.slug}>
-            <p className="trophy-project-kicker">{t('trophy.behind')}</p>
-            {cover ? <img alt="" loading="lazy" src={cover} /> : null}
-            <h4>{project.title}</h4>
-            <p>{project.highlight}</p>
-            <TechChips items={project.stack} label={t('project.stackLabel', { title: project.title })} limit={5} />
-            <div className="trophy-links">
-              {project.githubUrl ? (
-                <a href={project.githubUrl} rel="noreferrer" target="_blank">
-                  <Github size={14} /> {t('trophy.code')}
-                </a>
-              ) : null}
-              {project.liveUrl ? (
-                <a href={project.liveUrl} rel="noreferrer" target="_blank">
-                  <ExternalLink size={14} /> {t('trophy.live')}
-                </a>
-              ) : null}
-              {project.demoUrl ? (
-                <a href={project.demoUrl} rel="noreferrer" target="_blank">
-                  <Play size={14} /> {t('trophy.demo')}
-                </a>
-              ) : null}
-            </div>
-          </section>
-        );
-      })}
+      {projects.length ? (
+        <section className="trophy-project">
+          <p className="trophy-project-kicker">{t('trophy.behind')}</p>
+          <ul className="project-list">
+            {projects.map((project) => (
+              <li key={project.slug}>
+                <ProjectRow
+                  onOpen={(row) => openProject(project.slug, projects.map((item) => item.slug), originFromElement(row))}
+                  project={project}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {trophy.proofUrl && !projects.some((project) => project.githubUrl === trophy.proofUrl || project.liveUrl === trophy.proofUrl) ? (
         <a className="trophy-proof trophy-story-proof" href={trophy.proofUrl} rel="noreferrer" target="_blank">
           {t('trophy.proof')} <ExternalLink size={13} />
@@ -1190,16 +1208,14 @@ function TrophiesOverlay() {
   return (
     <>
       <CloseUpBar beside={Boolean(picked)} hint={t('closeup.trophyHint')} title={t('closeup.trophyShelf')}>
-        {/* keyboard and screen-reader route to the same trophies */}
-        <ul className="sr-only-focusable">
+        {/* the same trophies as readable chips: small plaques are hard to read on a phone */}
+        <div aria-label={t('closeup.trophyShelf')} className="closeup-chips" role="group">
           {trophies.map((trophy) => (
-            <li key={trophy.id}>
-              <button onClick={() => setFocusedItem(trophy.id)} type="button">
-                {localized.trophy(trophy).title}
-              </button>
-            </li>
+            <button aria-pressed={trophy.id === focusedItem} key={trophy.id} onClick={() => setFocusedItem(trophy.id === focusedItem ? null : trophy.id)} type="button">
+              {localized.trophy(trophy).title}
+            </button>
           ))}
-        </ul>
+        </div>
       </CloseUpBar>
       <AnimatePresence mode="wait">{picked ? <TrophyStory trophy={picked} /> : null}</AnimatePresence>
     </>

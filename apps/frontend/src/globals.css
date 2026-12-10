@@ -1839,7 +1839,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  max-width: calc(100vw - 190px);
+  max-width: calc(100vw - 150px);
   min-height: 56px;
   padding: 0 20px 0 8px;
   border: 0;
@@ -2544,37 +2544,6 @@ code {
   }
 }
 
-.sr-only-focusable {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  list-style: none;
-}
-
-.sr-only-focusable:focus-within {
-  position: static;
-  width: auto;
-  height: auto;
-  clip: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.sr-only-focusable button {
-  padding: 5px 10px;
-  border: 1px solid rgba(244, 238, 230, 0.3);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-paper);
-  font: inherit;
-  font-size: 12px;
-}
-
 .trophy-story {
   position: fixed;
   top: 84px;
@@ -2991,15 +2960,25 @@ code {
   font-size: 12px;
 }
 
-.hall-door:hover .hall-door-leaf,
 .hall-door:focus-visible .hall-door-leaf {
   transform: rotateY(68deg);
   filter: brightness(0.75);
 }
 
-.hall-door:hover .hall-door-meta,
 .hall-door:focus-visible .hall-door-meta {
   color: var(--room-accent);
+}
+
+/* on touch screens :hover sticks after a tap, so doors only swing open for a real pointer */
+@media (hover: hover) {
+  .hall-door:hover .hall-door-leaf {
+    transform: rotateY(68deg);
+    filter: brightness(0.75);
+  }
+
+  .hall-door:hover .hall-door-meta {
+    color: var(--room-accent);
+  }
 }
 
 .hall-door:focus-visible {
@@ -3660,4 +3639,215 @@ code {
 .legal-footer .legal-updated {
   font-family: var(--font-body);
   font-size: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Project lists: one row per project, the row opens the project page ── */
+.project-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.project-list li {
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.project-row {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.project-row:hover,
+.project-row:focus-visible {
+  background: var(--chip-bg);
+}
+
+.project-row:hover .card-toggle-arrow,
+.project-row:focus-visible .card-toggle-arrow {
+  transform: translateX(3px);
+  color: var(--color-amber-ink);
+}
+
+.project-row-year {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-row-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.project-row-main strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.project-row-highlight {
+  color: var(--color-amber-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.project-row-stack {
+  display: flex;
+  gap: 8px;
+  opacity: 0.85;
+}
+
+.project-row .card-toggle-arrow {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 600px) {
+  .project-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 14px 4px;
+  }
+
+  .project-row-year,
+  .project-row-stack {
+    display: none;
+  }
+
+  .project-row-main strong {
+    font-size: 17px;
+  }
+}
+
+/* trophy story: the project behind it is one row too */
+.trophy-project .project-list {
+  margin-top: 8px;
+}
+
+/* ── Mobile HUD: icon-only nav, the player sits below it, the action button never breaks words ── */
+.mobile-action em {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .recruiter-nav {
+    top: 12px;
+    justify-content: space-between;
+    overflow: visible;
+  }
+
+  .recruiter-nav .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .recruiter-nav button,
+  .recruiter-nav a {
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .recruiter-nav button svg,
+  .recruiter-nav a svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .vinyl-player-floating {
+    top: 72px;
+  }
+
+  .vinyl-player-floating .vinyl-record {
+    display: grid;
+    width: 40px;
+  }
+
+  .vinyl-player-floating:not(.is-minimized) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .vinyl-player-floating.is-minimized {
+    width: auto;
+  }
+
+  .vinyl-controls button {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* ── Hallway on phones: a 2-column grid of smaller doors, signs wrap between words only ── */
+.hall-door-sign {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+@media (max-width: 600px) {
+  .hallway {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 20px 12px;
+    overflow: visible;
+  }
+
+  .hall-door-sign {
+    width: 100%;
+    min-height: 2.8em;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+
+  .hall-door-frame {
+    width: 58%;
+    max-height: 150px;
+  }
+}
+
+/* trophy story: same type system as the panels (sans labels in sentence case) */
+.trophy-story .trophy-row-meta,
+.trophy-story .trophy-project-kicker {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.trophy-story .project-row {
+  padding: 12px 4px;
 }

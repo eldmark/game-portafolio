@@ -281,25 +281,25 @@ function RecruiterNav() {
     <nav className="recruiter-nav" aria-label={t('nav.label')}>
       <span className="recruiter-nav-brand">{t('nav.brand')}</span>
       <button onClick={() => setOverlay('about')} type="button">
-        <UserRound size={15} /> {t('nav.about')}
+        <UserRound size={15} /> <span className="nav-label">{t('nav.about')}</span>
       </button>
       <button onClick={() => setOverlay('projects')} type="button">
-        <FolderKanban size={15} /> {t('nav.projects')}
+        <FolderKanban size={15} /> <span className="nav-label">{t('nav.projects')}</span>
       </button>
       <button onClick={() => setOverlay('bookshelf')} type="button">
-        <BookOpen size={15} /> {t('nav.skills')}
+        <BookOpen size={15} /> <span className="nav-label">{t('nav.skills')}</span>
       </button>
       <button onClick={() => setOverlay('computer')} type="button">
-        <FileText size={15} /> {t('nav.resume')}
+        <FileText size={15} /> <span className="nav-label">{t('nav.resume')}</span>
       </button>
       <button onClick={() => setOverlay('mailbox')} type="button">
-        <Mail size={15} /> {t('nav.contact')}
+        <Mail size={15} /> <span className="nav-label">{t('nav.contact')}</span>
       </button>
       <Link to="/recruiter">
-        <Briefcase size={15} /> {t('nav.fullPage')}
+        <Briefcase size={15} /> <span className="nav-label">{t('nav.fullPage')}</span>
       </Link>
       <button onClick={() => setOverlay('settings')} type="button">
-        <Settings size={15} /> {t('nav.settings')}
+        <Settings size={15} /> <span className="nav-label">{t('nav.settings')}</span>
       </button>
     </nav>
   );
@@ -352,7 +352,7 @@ function MobileControls({ label, onInteract }: { label: string | null; onInterac
       {label ? (
         <button className="mobile-action" onClick={onInteract} type="button">
           <span aria-hidden="true">E</span>
-          {label}
+          <em>{label}</em>
         </button>
       ) : null}
     </div>

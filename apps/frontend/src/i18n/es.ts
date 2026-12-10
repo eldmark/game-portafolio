@@ -102,7 +102,7 @@ export const es: Messages = {
   },
   world: {
     computer: { label: 'Computadora', hint: 'Abrir el centro profesional' },
-    projects: { label: 'Tablero de proyectos', hint: 'Ver la arquitectura de los proyectos' },
+    projects: { label: 'Tablero de proyectos', hint: 'Ver los proyectos destacados' },
     mailbox: { label: 'Buzón', hint: 'Enviar un mensaje de contacto' },
     about: { label: 'Retrato', hint: 'Leer la sección Acerca de' },
     bookshelf: { label: 'Librero', hint: 'Abrir notas de tecnología' },
