@@ -13,25 +13,35 @@ An interactive developer portfolio built as an explorable 3D room — walk aroun
 
 ## Screenshots
 
-| Room entry | Recruiter view |
+| The room | Hallway to the themed rooms |
 | --- | --- |
-| ![Portfolio room entry](assets/images/Screenshot_20260602_115419.png) | ![Recruiter-oriented view](assets/images/Screenshot_20260602_115423.png) |
+| ![The main room](assets/images/room.webp) | ![Hallway with one door per CV track](assets/images/hallway.webp) |
+| **AI & Machine Learning room** — each node of the network is a project | **Bookshelf** — one book per skill group |
+| ![Neural network close-up](assets/images/ai-room.webp) | ![Bookshelf close-up](assets/images/bookshelf.webp) |
+| **Project page** | **Recruiter mode** — the same content as one page |
+| ![Project page](assets/images/project.webp) | ![Recruiter mode](assets/images/recruiter.webp) |
 
-![Interactive section view](assets/images/Screenshot_20260602_115512.png)
+| Landing | Phone |
+| --- | --- |
+| ![Landing](assets/images/landing.webp) | ![The room on a phone](assets/images/mobile.webp) |
 
 ---
 
 ## Features
 
-- **3D room experience** — React Three Fiber scene with interactable objects that open project, skills, resume, and contact overlays.
-- **Recruiter mode** — linear, scannable route (`/#/recruiter`) for fast evaluation.
-- **Full-stack backend** — Express + Prisma + PostgreSQL API serving projects, skills, experiences, posts, goals, and trophies.
-- **Admin dashboard** — JWT-authenticated CRUD for all portfolio content.
-- **Contact flow** — validated form delivered through Resend, with graceful fallback.
-- **Analytics** — visit tracking, device/country breakdowns, and dialogue interaction logs.
-- **Auto devlog** — GitHub push webhook (HMAC-signed) generates a live activity feed.
+- **A 3D room to walk through** — React Three Fiber scene; walk with WASD/arrows or a virtual joystick on phones, press E (or tap the action button) at a glowing marker.
+- **Five themed rooms, one per CV** — Backend, Full Stack, Systems & Performance, AI & Machine Learning and Data, reached through a hallway of doors. Each has its own centerpiece holding its projects: a NAS with one drive per project, a Linux desktop with project icons, a game console, a neural network, and a data dashboard. An Archive room keeps the rest.
+- **Close-ups instead of panels** — the bookshelf (a book per skill group that slides out and opens), the trophy shelf (each trophy links to the project behind it) and the centerpieces zoom the camera in; a project opens as a full page with a container-transform animation.
+- **Recruiter mode** (`/#/recruiter`) — one page: results, the five tracks, selected work, experience, achievements, skills and contact.
+- **English and Spanish** — i18next for the UI and translated portfolio content.
+- **Atmosphere** — a window that follows the visitor's local time (morning, noon, sunset, night), per-room ambience and sound effects generated with Web Audio, a music player with volume controls, and an intro that zooms into Guatemala on the map.
+- **Adaptive performance** — resolution and shadows scale down from the measured frame rate; the 3D scene pauses while a full page is open.
+- **Full-stack backend** — Express + Prisma + PostgreSQL API serving projects, skills, experiences, posts, goals and trophies; content syncs from `packages/shared` on every deploy.
+- **Admin dashboard** — JWT-authenticated CRUD for all portfolio content, including the trophy shapes.
+- **Consent-first analytics** — nothing is recorded until the visitor accepts; terms and privacy live in the footer.
+- **Auto devlog** — a signed GitHub push webhook generates a live activity feed.
 - **Offline-tolerant frontend** — bundled fallback content keeps the site useful if the API is down.
-- **CI/CD** — GitHub Actions builds images, pushes to GHCR, and the server only pulls and restarts.
+- **CI/CD** — GitHub Actions typechecks, lints and tests with an 85% coverage gate, then builds images, pushes them to GHCR, and the server only pulls and restarts.
 
 ---
 
@@ -202,19 +212,18 @@ Threat model, control details, and known limitations: [documentations/security.m
 
 ## Testing
 
-The suite runs on the Node.js built-in test runner with `tsx` for TypeScript — no extra framework to install.
+The suite runs on the Node.js built-in test runner with `tsx` for TypeScript, and `c8` for coverage.
 
 ```bash
-npm test                                       # everything
-npm run test --workspace @portfolio/backend
-npm run test --workspace @portfolio/frontend
+npm test                 # everything
+npm run test:coverage    # everything, failing under the coverage thresholds
 ```
 
-**Backend** — error-handler mapping, JWT sign/verify and tamper cases, bearer-token middleware, GitHub webhook signature verification, devlog message generation, record-to-DTO mapping, analytics aggregation, and the shared Zod contracts guarding every API boundary.
+Coverage is measured over **every** source file in scope (`all: true`), not only the files a test happens to import. CI fails below **85%** lines, statements and functions, and **80%** branches.
 
-**Frontend** — battle store state machine (phases, PP consumption, damage, win/loss, reset) and room object selection (nearest interactable, range limits, per-object distance).
+**Backend** — every route through the real Express app on an ephemeral port (public, admin with JWT, auth, GitHub webhook with HMAC), services, middleware, error mapping and the shared Zod contracts. Prisma and Resend are mocked; no database or network is needed.
 
-Tests target pure logic: services, middleware, stores, and schemas. Rendering and 3D scene code is not unit tested — covering it would require a DOM environment and a WebGL mock for very little signal.
+**Frontend** — the logic modules: the zustand stores, the API client, rooms and camera focus, consent, time of day, audio settings, the bookshelf layout and the i18n dictionaries. React components and the 3D scene (`*.tsx`) are verified with browser screenshots rather than unit tests.
 
 ### Quality commands
 
@@ -247,9 +256,9 @@ For private work, the portfolio still exposes what matters for evaluation: archi
 
 ## Roadmap
 
-- Richer case studies and demo captures per project
-- Dark mode that preserves the current visual identity
+- Video demos for every project that has one
 - Timeout handling around outbound Resend requests
+- End-to-end browser tests for the room's main flows
 
 ---
 
@@ -261,6 +270,6 @@ For private work, the portfolio still exposes what matters for evaluation: archi
 
 ## Contact
 
-**Marco Alejandro Díaz Castañeda** — Full-Stack Developer
+**Marco Alejandro Díaz Castañeda** — Full Stack Software Engineer
 
 [Portfolio](https://marcodiaz.me) · [GitHub](https://github.com/eldmark)
