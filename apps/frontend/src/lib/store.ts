@@ -93,3 +93,6 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   setFocusedItem: (focusedItem) => set({ focusedItem }),
   openProject: (slug) => set({ activeOverlay: 'theme', focusedItem: slug }),
 }));
+
+// screenshot builds (`vite build --mode shots`) expose the store so scripts can drive the room
+if (import.meta.env.MODE === 'shots') (window as unknown as { __store: unknown }).__store = usePortfolioStore;
