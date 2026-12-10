@@ -3,6 +3,7 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 env:
@@ -11,7 +12,52 @@ env:
   FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/portfolio-frontend
 
 jobs:
+  quality:
+    name: Typecheck, lint and test (coverage gate)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+        working-directory: apps/backend
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test with coverage (fails under 85% lines/functions, 80% branches)
+        run: npm run test:coverage
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage
+          path: |
+            apps/backend/coverage/lcov.info
+            apps/frontend/coverage/lcov.info
+          if-no-files-found: ignore
+
   build-and-push:
+    needs: quality
+    # pull requests only run the quality gate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
