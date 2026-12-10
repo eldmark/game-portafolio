@@ -382,7 +382,7 @@ export const portfolioProjects: ProjectContent[] = [
     stack: ['Python', 'Pandas', 'scikit-learn', 'seaborn', 'Jupyter'],
     stackReasoning:
       'scikit-learn Pipelines keep preprocessing inside cross-validation so no test data leaks in. A depth-5 tree stays readable enough to explain to non-technical people.',
-    githubUrl: null,
+    githubUrl: 'https://github.com/eldmark/ai-job-automation-risk',
     liveUrl: null,
     thumbnail: '/assets/projects/ai-job-automation-risk.webp',
     gifDemo: null,
