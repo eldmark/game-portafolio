@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture, Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { joystick, setJoystickVector } from './input';
+import { playSfx } from './sfx';
+import { getFocusView } from './focus';
 import { usePortfolioStore } from '@/lib/store';
 import { useCharacterStore } from '@/lib/character-store';
 import { rooms, type Collider } from './rooms';
@@ -105,16 +108,7 @@ function collidesAt(colliders: Collider[], x: number, z: number) {
 /*                             KEYBOARD CONTROLS                              */
 /* -------------------------------------------------------------------------- */
 
-export function setVirtualKey(key: string, active: boolean) {
-  const normalizedKey = key?.toLowerCase?.();
-  if (!normalizedKey) return;
-
-  if (active) {
-    pressedKeys.add(normalizedKey);
-  } else {
-    pressedKeys.delete(normalizedKey);
-  }
-}
+const JOYSTICK_DEADZONE = 0.15;
 
 function useKeyboardControls() {
   useEffect(() => {
@@ -149,6 +143,7 @@ function useKeyboardControls() {
       window.removeEventListener('keyup', onKeyUp);
 
       pressedKeys.clear();
+      setJoystickVector(0, 0);
     };
   }, []);
 }
@@ -182,6 +177,8 @@ export function Player() {
 
   const spriteSheet = useTexture(SPRITE_SHEET_URL);
   const name = useCharacterStore((state) => state.name);
+  // the name tag is HTML, so hiding the group does not hide it during a furniture close-up
+  const closeUp = usePortfolioStore((state) => Boolean(getFocusView(state.activeOverlay, state.currentRoomId)));
 
   /* ------------------------------------------------------------------------ */
   /*                              ROOM TRANSITION                             */
@@ -222,6 +219,11 @@ export function Player() {
 
   useFrame((_state, delta) => {
     const speed = 2.3;
+    // the character steps out of frame while the camera is in a furniture close-up
+    if (groupRef.current) {
+      const { activeOverlay, currentRoomId } = usePortfolioStore.getState();
+      groupRef.current.visible = !getFocusView(activeOverlay, currentRoomId);
+    }
 
     const direction = movementVector;
     direction.set(0, 0, 0);
@@ -242,6 +244,16 @@ export function Player() {
       direction.x += 1;
     }
 
+    // keyboard wins; otherwise use the joystick, whose tilt sets the speed
+    let throttle = 1;
+    if (direction.lengthSq() === 0) {
+      const tilt = Math.min(1, Math.hypot(joystick.x, joystick.z));
+      if (tilt > JOYSTICK_DEADZONE) {
+        direction.set(joystick.x, 0, joystick.z);
+        throttle = (tilt - JOYSTICK_DEADZONE) / (1 - JOYSTICK_DEADZONE);
+      }
+    }
+
     const moving = direction.lengthSq() > 0;
 
     /* ---------------------------------------------------------------------- */
@@ -252,13 +264,13 @@ export function Player() {
       direction.normalize();
 
       const nextX = THREE.MathUtils.clamp(
-        position.x + direction.x * speed * delta,
+        position.x + direction.x * speed * throttle * delta,
         room.bounds.minX,
         room.bounds.maxX,
       );
 
       const nextZ = THREE.MathUtils.clamp(
-        position.z + direction.z * speed * delta,
+        position.z + direction.z * speed * throttle * delta,
         room.bounds.minZ,
         room.bounds.maxZ,
       );
@@ -285,12 +297,14 @@ export function Player() {
         facingDirectionRef.current = direction.z < 0 ? 'up' : 'down';
       }
 
-      animationTimerRef.current += delta;
+      animationTimerRef.current += delta * Math.max(throttle, 0.4);
 
       if (animationTimerRef.current >= 1 / WALK_FPS) {
         animationTimerRef.current = 0;
 
         currentFrameRef.current++;
+        // a footstep on every other walk frame, one per foot
+        if (currentFrameRef.current % 2 === 0) playSfx('step');
       }
     } else {
       currentFrameRef.current = 0;
@@ -370,7 +384,7 @@ export function Player() {
         <spriteMaterial map={spriteSheet} transparent alphaTest={0.1} />
       </sprite>
 
-      {name ? (
+      {name && !closeUp ? (
         <Html center distanceFactor={6} position={[0, 1.32, 0]}>
           <div className="player-name-tag">{name}</div>
         </Html>

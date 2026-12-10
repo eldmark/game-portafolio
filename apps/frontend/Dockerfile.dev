@@ -1,0 +1,14 @@
+# Dev image for `docker compose up`: dependencies only. Source is bind-mounted by
+# docker-compose.yml, so edits on the host hot-reload through Vite HMR. Not used in CI.
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=development
+RUN apk add --no-cache libc6-compat
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY apps/backend/package.json apps/backend/package.json
+COPY apps/frontend/package.json apps/frontend/package.json
+COPY packages/shared/package.json packages/shared/package.json
+RUN npm ci
+COPY packages/shared ./packages/shared
+COPY apps/frontend ./apps/frontend
+EXPOSE 3000

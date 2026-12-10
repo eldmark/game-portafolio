@@ -1,15 +1,25 @@
 'use client';
 
-import type { FormEvent, ReactNode } from 'react';
-import { Suspense, lazy, useMemo, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
-import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Target, Trophy, X } from 'lucide-react';
-import type { Experience, Project, Skill } from '@portfolio/shared';
+import type { CSSProperties, FormEvent, ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, m, useReducedMotion, type MotionStyle } from 'framer-motion';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Linkedin, Mail, Pause, Play, Target, Trophy, X } from 'lucide-react';
+import { portfolioProjects, portfolioThemes, portfolioTrophies, type Experience, type Project, type RoomTheme, type Skill, type Trophy as TrophyItem } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
-import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallback';
+import { aboutProfile } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
-import { usePortfolioStore, type OverlayType } from '@/lib/store';
+import { TechChips, TechIcon, getTechIcon } from '@/lib/tech-icons';
+import { READING_FIT, skillBooks, type SkillBook } from '@/lib/bookshelf';
+import { TrophyBadge, trophyStyle } from '@/lib/trophy-style';
+import { getFocusView } from '@/features/room/focus';
+import { VolumeMixer } from '@/components/VolumeMixer';
+import { originFromElement, usePortfolioStore, type OriginRect, type OverlayType, type RoomId } from '@/lib/store';
+import { LangSwitch } from '@/components/LangSwitch';
+import { useCharacterStore } from '@/lib/character-store';
+import { musicTracks, normalizeTrackIndex } from '@/features/room/music-tracks';
+import { i18n, useTranslation } from '@/i18n';
+import { useLocalized } from '@/i18n/useLocalized';
 
 const PokemonOverlay = lazy(() => import('@/features/pokemon/PokemonOverlay'));
 
@@ -21,6 +31,7 @@ type PortfolioOverlayProps = {
   error: string | null;
   usingFallback: boolean;
 };
+
 
 function OverlayShell({
   title,
@@ -34,6 +45,7 @@ function OverlayShell({
   className?: string;
 }) {
   const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
+  const { t } = useTranslation();
 
   return (
     <m.section
@@ -47,12 +59,9 @@ function OverlayShell({
       role="dialog"
     >
       <header className="overlay-header">
-        <div>
-          <p className="eyebrow">Portfolio Room</p>
-          <h2>{title}</h2>
-        </div>
+        <h2>{title}</h2>
         <button
-          aria-label="Close overlay"
+          aria-label={t('panel.close')}
           className="icon-button"
           onClick={closeOverlay}
           type="button"
@@ -70,22 +79,14 @@ function DataNotice({
   error,
   usingFallback,
 }: Pick<PortfolioOverlayProps, 'loading' | 'error' | 'usingFallback'>) {
+  const { t } = useTranslation();
   if (loading) {
-    return <p className="data-notice">Loading live API data…</p>;
+    return <p className="data-notice">{t('data.loading')}</p>;
   }
 
-  if (error) {
-    return (
-      <p className="data-notice data-notice-error">
-        API unavailable: {error}. Showing seeded fallback content.
-      </p>
-    );
-  }
-
-  if (usingFallback) {
-    return <p className="data-notice">Showing local portfolio seed data.</p>;
-  }
-
+  // the bundled content is complete, so a missing API is not the visitor's problem
+  if (error && import.meta.env.DEV) console.warn(`[portfolio] API unavailable (${error}); showing bundled content`);
+  void usingFallback;
   return null;
 }
 
@@ -100,9 +101,9 @@ function ChipList({ items, label }: { items: string[]; label: string }) {
 }
 
 function formatTimelineDate(value: string | null) {
-  if (!value) return 'Present';
+  if (!value) return i18n.t('time.present');
 
-  return new Intl.DateTimeFormat('en', {
+  return new Intl.DateTimeFormat(i18n.language, {
     month: 'short',
     year: 'numeric',
   }).format(new Date(value));
@@ -114,34 +115,8 @@ function shortenText(value: string, maxLength: number) {
   return `${value.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
-function ProjectPreview({ project, label }: { project: Project; label?: string }) {
-  const mediaUrl = project.gifDemo ?? project.thumbnail ?? project.media[0]?.url;
-  const mediaLabel =
-    label ??
-    (project.gifDemo ? 'GIF demo' : project.featured ? 'Featured project' : 'Project media');
-
-  const isVideo = mediaUrl?.match(/\.(mp4|webm|ogg)$/i);
-
-  return (
-    <div className={`project-thumb ${mediaUrl ? 'project-thumb-media' : ''}`}>
-      {mediaUrl ? (
-        isVideo ? (
-          <video autoPlay loop muted playsInline className="project-thumb-video" src={mediaUrl} />
-        ) : (
-          <div
-            className="project-thumb-bg"
-            style={{
-              backgroundImage: `linear-gradient(rgba(17, 19, 24, 0.08), rgba(17, 19, 24, 0.78)), url("${mediaUrl}")`,
-            }}
-          />
-        )
-      ) : null}
-      <span className="project-thumb-label">{mediaLabel}</span>
-    </div>
-  );
-}
-
 function SkillCard({ skill }: { skill: Skill }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const level = Math.min(5, Math.max(1, skill.level));
   const previewReasoning = shortenText(skill.reasoning, 120);
@@ -152,31 +127,30 @@ function SkillCard({ skill }: { skill: Skill }) {
         <h3>{skill.name}</h3>
         <span>{skill.category}</span>
       </div>
-      <div aria-label={`${level} out of 5`} className="meter">
+      <div aria-label={t('skill.outOf', { level })} className="meter">
         <span style={{ width: `${level * 20}%` }} />
       </div>
       <p>{expanded ? skill.reasoning : previewReasoning}</p>
       {!expanded ? (
-        <p className="card-more-hint">Click to know more about where this shows up.</p>
+        <p className="card-more-hint">{t('skill.clickMore')}</p>
       ) : null}
-      {expanded ? <ChipList items={skill.appliedIn} label={`${skill.name} applied in`} /> : null}
+      {expanded ? <ChipList items={skill.appliedIn} label={t('skill.appliedIn', { name: skill.name })} /> : null}
       <button
         aria-expanded={expanded}
         className="card-toggle"
         onClick={() => setExpanded((current) => !current)}
         type="button"
       >
-        {expanded ? 'Show less' : 'Know more'}
+        {expanded ? t('skill.showLess') : t('skill.knowMore')}
       </button>
     </article>
   );
 }
 
 function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill[] }) {
-  const [lines, setLines] = useState<string[]>([
-    'portfolio@room:~$ help',
-    'Commands: help, about, projects, skills, contact, resume, github, clear',
-  ]);
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const [lines, setLines] = useState<string[]>(() => ['portfolio@room:~$ help', t('terminal.commands')]);
   const [command, setCommand] = useState('');
 
   function runCommand(event: FormEvent<HTMLFormElement>) {
@@ -193,9 +167,9 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
     }
 
     if (normalized === 'help') {
-      nextLines.push('Commands: help, about, projects, skills, contact, resume, github, clear');
+      nextLines.push(t('terminal.commands'));
     } else if (normalized === 'about') {
-      nextLines.push(aboutProfile.summary);
+      nextLines.push(localized.about.summary);
     } else if (normalized === 'projects') {
       nextLines.push(projects.map((project) => `- ${project.title}`).join('\n'));
     } else if (normalized === 'skills') {
@@ -203,11 +177,11 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
     } else if (normalized === 'contact') {
       nextLines.push(aboutProfile.contact);
     } else if (normalized === 'resume') {
-      nextLines.push('Resume path: /resume.pdf');
+      nextLines.push(t('terminal.resume'));
     } else if (normalized === 'github') {
       nextLines.push('GitHub: https://github.com/eldmark');
     } else {
-      nextLines.push(`Unknown command: ${normalized}`);
+      nextLines.push(t('terminal.unknown', { command: normalized }));
     }
 
     setLines((current) => [...current, ...nextLines]);
@@ -224,7 +198,7 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
       <form className="terminal-form" onSubmit={runCommand}>
         <span>$</span>
         <input
-          aria-label="Terminal command"
+          aria-label={t('terminal.input')}
           autoComplete="off"
           onChange={(event) => setCommand(event.target.value)}
           value={command}
@@ -235,6 +209,7 @@ function TerminalPane({ projects, skills }: { projects: Project[]; skills: Skill
 }
 
 function TimelinePane({ experiences }: { experiences: Experience[] }) {
+  const { t } = useTranslation();
   return (
     <div className="timeline-list">
       {experiences.map((experience) => (
@@ -246,7 +221,7 @@ function TimelinePane({ experiences }: { experiences: Experience[] }) {
             <h3>{experience.role}</h3>
             <p className="muted">{experience.company}</p>
             <p>{experience.description}</p>
-            <ChipList items={experience.technologies} label={`${experience.role} technologies`} />
+            <ChipList items={experience.technologies} label={t('computer.technologies', { role: experience.role })} />
           </div>
         </article>
       ))}
@@ -255,16 +230,18 @@ function TimelinePane({ experiences }: { experiences: Experience[] }) {
 }
 
 function ContactPane() {
+  const { t } = useTranslation();
+  const localized = useLocalized();
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
 
   return (
     <div className="grid-list">
       <article className="detail-card">
-        <h3>Direct Contact</h3>
-        <p>{aboutProfile.contact}</p>
+        <h3>{t('computer.directContact')}</h3>
+        <p>{localized.about.contact}</p>
         <div className="link-row">
           <button className="secondary-button" onClick={() => setOverlay('mailbox')} type="button">
-            <Mail size={16} /> Open mailbox
+            <Mail size={16} /> {t('computer.openMailbox')}
           </button>
           <a
             className="text-link"
@@ -272,28 +249,26 @@ function ContactPane() {
             rel="noreferrer"
             target="_blank"
           >
-            <Github size={16} /> GitHub profile
+            <Github size={16} /> {t('computer.githubProfile')}
           </a>
         </div>
       </article>
       <article className="detail-card">
-        <h3>Availability</h3>
-        <p>
-          I am currently open to new opportunities and collaborations. Feel free to reach out via
-          the mailbox or GitHub.
-        </p>
+        <h3>{t('computer.availability')}</h3>
+        <p>{t('computer.availabilityText')}</p>
       </article>
     </div>
   );
 }
 
 function ComputerOverlay(props: PortfolioOverlayProps) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<
     'experience' | 'timeline' | 'skills' | 'resume' | 'contact' | 'terminal'
   >('experience');
 
   return (
-    <OverlayShell title="Main Computer" wide>
+    <OverlayShell title={t('panel.computer')} wide>
       <DataNotice {...props} />
       <div className="tab-row" role="tablist">
         {(['experience', 'timeline', 'skills', 'resume', 'contact', 'terminal'] as const).map(
@@ -306,7 +281,7 @@ function ComputerOverlay(props: PortfolioOverlayProps) {
               role="tab"
               type="button"
             >
-              {item}
+              {t(`computer.tabs.${item}`)}
             </button>
           ),
         )}
@@ -318,7 +293,7 @@ function ComputerOverlay(props: PortfolioOverlayProps) {
               <h3>{experience.role}</h3>
               <p className="muted">{experience.company}</p>
               <p>{experience.description}</p>
-              <ChipList items={experience.technologies} label={`${experience.role} technologies`} />
+              <ChipList items={experience.technologies} label={t('computer.technologies', { role: experience.role })} />
             </article>
           ))}
         </div>
@@ -327,13 +302,10 @@ function ComputerOverlay(props: PortfolioOverlayProps) {
       {tab === 'skills' ? <SkillsGrid skills={props.skills} /> : null}
       {tab === 'resume' ? (
         <div className="detail-card">
-          <h3>Resume</h3>
-          <p>
-            Download my latest resume to see a detailed breakdown of my experience, education, and
-            technical skills.
-          </p>
+          <h3>{t('computer.resumeTitle')}</h3>
+          <p>{t('computer.resumeText')}</p>
           <a className="text-link" href="/resume.pdf" target="_blank" rel="noreferrer">
-            Open resume file <ArrowRight size={16} />
+            {t('computer.openResume')} <ArrowRight size={16} />
           </a>
         </div>
       ) : null}
@@ -353,142 +325,175 @@ function SkillsGrid({ skills }: { skills: Skill[] }) {
   );
 }
 
-function ProjectCard({ project }: { project: Project }) {
-  const [expanded, setExpanded] = useState(false);
-  const visibleStack = expanded ? project.stack : project.stack.slice(0, 4);
-  const hiddenStackCount = project.stack.length - visibleStack.length;
-  const contentId = `project-card-${project.id}`;
+const projectExtras = new Map(portfolioProjects.map((project) => [project.slug, project]));
+const themeAccent = new Map(portfolioThemes.map((theme) => [theme.id, theme.accent]));
 
-  return (
-    <article
-      className={`project-card poster-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}
-    >
-      <ProjectPreview label="Featured highlight" project={project} />
-      <div className="project-card-body" id={contentId}>
-        <div className="card-heading">
-          <div>
-            <p className="card-kicker">Featured Case</p>
-            <h3>{project.title}</h3>
-          </div>
-          <span>{project.stack[0] ?? 'Full stack'}</span>
-        </div>
-        <p className="project-card-summary">{shortenText(project.description, 140)}</p>
-        {!expanded ? (
-          <p className="card-more-hint">Click to know more about the architecture and stack.</p>
-        ) : null}
-        {expanded ? (
-          <>
-            <section className="project-card-section">
-              <h4>Architecture</h4>
-              <p>{project.architecture}</p>
-            </section>
-            <section className="project-card-section">
-              <h4>Technical Challenges</h4>
-              <ChipList items={project.challenges} label={`${project.title} challenges`} />
-            </section>
-            <section className="project-card-section">
-              <h4>Stack Reasoning</h4>
-              <p>{project.stackReasoning}</p>
-            </section>
-          </>
-        ) : null}
-        <ChipList items={visibleStack} label={`${project.title} stack`} />
-        {!expanded && hiddenStackCount > 0 ? (
-          <p className="card-more-hint">+{hiddenStackCount} more technologies available.</p>
-        ) : null}
-        <div className="project-card-cta-row">
-          <button
-            aria-controls={contentId}
-            aria-expanded={expanded}
-            className="card-toggle"
-            onClick={() => setExpanded((current) => !current)}
-            type="button"
-          >
-            {expanded ? 'Show less' : 'Know more'}
-          </button>
-          {project.githubUrl ? (
-            <a
-              className="card-toggle card-toggle-link"
-              href={project.githubUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <Github size={16} /> GitHub
-            </a>
-          ) : null}
-        </div>
-        {expanded && project.liveUrl ? (
-          <div className="link-row project-card-actions">
-            <a href={project.liveUrl} rel="noreferrer" target="_blank">
-              <ExternalLink size={16} /> Live
-            </a>
-          </div>
+type Slide = { kind: 'video' | 'image'; src: string; alt: string; poster?: string };
+
+function posterFor(video: string) {
+  const name = video.split('/').pop()?.replace(/\.(webm|mp4)$/i, '');
+  return name ? `/assets/demos/posters/${name}.webp` : undefined;
+}
+
+function projectSlides(project: Project, gallery: { src: string; alt: string }[], demoAlt: string): Slide[] {
+  const slides: Slide[] = [];
+  const isVideo = project.gifDemo?.match(/\.(mp4|webm)$/i);
+  if (project.gifDemo && isVideo) {
+    slides.push({ kind: 'video', src: project.gifDemo, alt: demoAlt, poster: project.thumbnail ?? posterFor(project.gifDemo) });
+  }
+  if (project.thumbnail) slides.push({ kind: 'image', src: project.thumbnail, alt: project.title });
+  for (const item of gallery) slides.push({ kind: 'image', ...item });
+  return slides;
+}
+
+function projectCover(project: Project) {
+  if (project.thumbnail) return project.thumbnail;
+  if (project.gifDemo?.match(/\.(mp4|webm)$/i)) return posterFor(project.gifDemo);
+  return undefined;
+}
+
+function ProjectCover({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const cover = projectCover(project);
+  const extras = projectExtras.get(project.slug);
+  const accent = themeAccent.get(extras?.themes[0] ?? 'fullstack') ?? '#FFB55E';
+  const hasVideo = Boolean(project.gifDemo?.match(/\.(mp4|webm)$/i));
+
+  if (cover) {
+    return (
+      <div className="project-cover">
+        <img alt="" decoding="async" loading="lazy" src={cover} />
+        {hasVideo || extras?.demoUrl ? (
+          <span className="project-cover-badge">
+            <Play size={12} /> {t('project.demo')}
+          </span>
         ) : null}
       </div>
-    </article>
+    );
+  }
+  // no screenshot: a cover made from the stack itself
+  return (
+    <div aria-hidden="true" className="project-cover project-cover-generated" style={{ '--cover-accent': accent } as CSSProperties}>
+      {project.stack.slice(0, 3).map((tech, index) => (
+        <span className={`project-cover-mark mark-${index}`} key={tech}>
+          <TechIcon name={tech} size={index === 0 ? 46 : 30} />
+        </span>
+      ))}
+    </div>
   );
 }
 
-function ProjectBoardCard({ project }: { project: Project }) {
-  const [expanded, setExpanded] = useState(false);
-  const contentId = `project-board-card-${project.id}`;
+function ProjectMediaViewer({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const extra = localized.extra(project.slug);
+  const slides = useMemo(
+    () => projectSlides(project, extra?.gallery ?? [], t('project.demoAlt', { title: project.title })),
+    [project, extra, t],
+  );
+  const [index, setIndex] = useState(0);
+  const demoUrl = extra?.demoUrl;
+  const current = slides[index];
+  if (!current && !demoUrl) return null;
 
   return (
-    <article
-      className={`project-card board-project-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}
-    >
-      {expanded ? <ProjectPreview project={project} /> : null}
-      <div className="project-card-body" id={contentId}>
-        <div className="card-heading">
-          <div>
-            <p className="card-kicker">{project.featured ? 'Featured Case' : 'Project'}</p>
-            <h3>{project.title}</h3>
-          </div>
-          {expanded ? <span>{project.stack[0] ?? 'Full stack'}</span> : null}
+    <section className="project-media" aria-label={t('project.mediaLabel', { title: project.title })}>
+      {current ? (
+        <div className="project-media-stage">
+          {current.kind === 'video' ? (
+            <video autoPlay controls loop muted playsInline poster={current.poster} preload="metadata" src={current.src} />
+          ) : (
+            <img alt={current.alt} decoding="async" src={current.src} />
+          )}
         </div>
+      ) : null}
+      {slides.length > 1 ? (
+        <div className="project-media-strip" role="group" aria-label={t('project.chooseMedia')}>
+          {slides.map((slide, slideIndex) => (
+            <button
+              aria-label={slide.kind === 'video' ? t('project.playClip') : slide.alt}
+              aria-pressed={slideIndex === index}
+              key={slide.src}
+              onClick={() => setIndex(slideIndex)}
+              type="button"
+            >
+              <img alt="" loading="lazy" src={slide.kind === 'video' ? (slide.poster ?? '') : slide.src} />
+              {slide.kind === 'video' ? <Play className="project-media-play" size={14} /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {demoUrl ? (
+        <a className="project-media-link" href={demoUrl} rel="noreferrer" target="_blank">
+          <Play size={14} /> {t('project.watchDemo')} <ExternalLink size={13} />
+        </a>
+      ) : null}
+    </section>
+  );
+}
+
+/** Splits a paragraph into sentences so long explanations read as bullet points. */
+function toPoints(text: string) {
+  return text.split(/(?<=[.;])\s+(?=\p{Lu})/u).map((point) => point.replace(/[.;]$/, '')).filter(Boolean);
+}
+
+function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Project; expanded?: boolean; onOpen?: (card: HTMLElement | null) => void }) {
+  const { t } = useTranslation();
+  const extras = useLocalized().extra(project.slug);
+  const kicker = [extras?.year, extras?.highlight].filter(Boolean).join(' · ');
+
+  return (
+    <article className={`project-card board-project-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}>
+      {expanded ? <ProjectMediaViewer project={project} /> : <ProjectCover project={project} />}
+      <div className="project-card-body">
+        <header className="project-card-head">
+          {kicker ? <p className="project-kicker">{kicker}</p> : null}
+          <h3>{project.title}</h3>
+        </header>
         <p className="project-card-summary">{project.description}</p>
+        <TechChips items={project.stack} label={t('project.stackLabel', { title: project.title })} limit={expanded ? undefined : 5} />
         {expanded ? (
-          <>
-            <section className="project-card-section">
-              <h4>Architecture</h4>
-              <p>{project.architecture}</p>
+          <div className="project-detail">
+            <section>
+              <h4>{t('project.howItWorks')}</h4>
+              <ul className="project-points">
+                {toPoints(project.architecture).map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </section>
-            <section className="project-card-section">
-              <h4>Features</h4>
-              <ChipList items={project.challenges} label={`${project.title} features`} />
+            <section>
+              <h4>{t('project.highlights')}</h4>
+              <ul className="project-points">
+                {project.challenges.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </section>
-            <section className="project-card-section">
-              <h4>Stack Reasoning</h4>
-              <p>{project.stackReasoning}</p>
+            <section>
+              <h4>{t('project.whyStack')}</h4>
+              <ul className="project-points">
+                {toPoints(project.stackReasoning).map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </section>
-            <ChipList items={project.stack} label={`${project.title} stack`} />
-            {project.liveUrl ? (
-              <div className="link-row project-card-actions">
-                <a href={project.liveUrl} rel="noreferrer" target="_blank">
-                  <ExternalLink size={16} /> Live
-                </a>
-              </div>
-            ) : null}
-          </>
+          </div>
         ) : null}
         <div className="project-card-cta-row">
-          <button
-            aria-controls={contentId}
-            aria-expanded={expanded}
-            className="card-toggle"
-            onClick={() => setExpanded((current) => !current)}
-            type="button"
-          >
-            {expanded ? 'Show less' : 'Know more'}
-          </button>
+          {onOpen ? (
+            <button className="card-toggle" onClick={(event) => onOpen(event.currentTarget.closest('article'))} type="button">
+              {t('project.knowMore')} <ArrowRight aria-hidden="true" className="card-toggle-arrow" size={16} />
+            </button>
+          ) : null}
           {project.githubUrl ? (
-            <a
-              className="card-toggle card-toggle-link"
-              href={project.githubUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <Github size={16} /> GitHub
+            <a className="card-toggle card-toggle-link" href={project.githubUrl} rel="noreferrer" target="_blank">
+              <Github size={16} /> {t('project.github')}
+            </a>
+          ) : null}
+          {project.liveUrl ? (
+            <a className="card-toggle card-toggle-link" href={project.liveUrl} rel="noreferrer" target="_blank">
+              <ExternalLink size={16} /> {t('project.live')}
             </a>
           ) : null}
         </div>
@@ -497,20 +502,256 @@ function ProjectBoardCard({ project }: { project: Project }) {
   );
 }
 
-function ProjectsOverlay(props: PortfolioOverlayProps) {
+/** One line per project: year, title, its headline number and stack. The row opens the page. */
+function ProjectRow({ project, onOpen }: { project: Pick<Project, 'slug' | 'title' | 'stack'>; onOpen: (row: HTMLElement) => void }) {
+  const { t } = useTranslation();
+  const extras = useLocalized().extra(project.slug);
   return (
-    <OverlayShell className="project-board-panel" title="Project Board" wide>
-      <DataNotice {...props} />
-      <div className="project-grid project-board-grid">
-        {props.projects.map((project) => (
-          <ProjectBoardCard key={project.id} project={project} />
+    <button className="project-row" onClick={(event) => onOpen(event.currentTarget)} type="button">
+      <span className="project-row-year">{extras?.year ?? ''}</span>
+      <span className="project-row-main">
+        <strong>{project.title}</strong>
+        {extras?.highlight ? <span className="project-row-highlight">{extras.highlight}</span> : null}
+      </span>
+      <span aria-hidden="true" className="project-row-stack">
+        {project.stack.slice(0, 3).map((tech) => (getTechIcon(tech) ? <TechIcon key={tech} name={tech} size={18} /> : null))}
+      </span>
+      <ArrowRight aria-hidden="true" className="card-toggle-arrow" size={18} />
+      <span className="sr-only">{t('project.knowMore')}</span>
+    </button>
+  );
+}
+
+/** Projects as a list; a row opens the full project page, grown out of the row. */
+function ProjectBoard({ projects }: { projects: Project[] }) {
+  const openProject = usePortfolioStore((state) => state.openProject);
+  const slugs = projects.map((project) => project.slug);
+  return (
+    <ul className="project-list">
+      {projects.map((project) => (
+        <li data-project={project.slug} key={project.id}>
+          <ProjectRow onOpen={(row) => openProject(project.slug, slugs, originFromElement(row))} project={project} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A project full screen, over whatever opened it (a board, a 3D close-up). It grows out of
+ * the card or point it came from (a container transform), walks its list with arrows, keys or
+ * a swipe, and shrinks back to where it came from on close.
+ */
+function ProjectPage({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
+  const opened = usePortfolioStore((state) => state.openedProject);
+  const setOpenedSlug = usePortfolioStore((state) => state.setOpenedSlug);
+  const closeProject = usePortfolioStore((state) => state.closeProject);
+  const [direction, setDirection] = useState(1);
+  const reduceMotion = useReducedMotion();
+  const list = useMemo(
+    () => (opened ? opened.list.map((slug) => projects.find((project) => project.slug === slug)).filter((project): project is Project => Boolean(project)) : []),
+    [opened, projects],
+  );
+  const index = opened ? list.findIndex((project) => project.slug === opened.slug) : -1;
+  const current = index >= 0 ? list[index] : null;
+  const count = list.length;
+
+  const go = (step: number) => {
+    if (count < 2 || index < 0) return;
+    setDirection(step);
+    setOpenedSlug(list[(index + step + count) % count]!.slug);
+  };
+
+  useEffect(() => {
+    if (!current) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') go(1);
+      if (event.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // container transform: the page's clip starts as the origin rectangle and opens to the viewport
+  const clipFrom = (origin: OriginRect | null) => {
+    if (!origin || typeof window === 'undefined') return 'inset(8% 8% 8% 8% round 24px)';
+    const right = Math.max(0, window.innerWidth - origin.x - origin.width);
+    const bottom = Math.max(0, window.innerHeight - origin.y - origin.height);
+    return `inset(${Math.max(0, origin.y)}px ${right}px ${bottom}px ${Math.max(0, origin.x)}px round 16px)`;
+  };
+  const origin = opened?.origin ?? null;
+
+  return (
+    <AnimatePresence>
+      {current ? (
+        <m.section
+          animate={reduceMotion ? { opacity: 1 } : { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }}
+          aria-label={current.title}
+          aria-modal="true"
+          className="project-page"
+          exit={reduceMotion ? { opacity: 0 } : { clipPath: clipFrom(origin), opacity: 0 }}
+          initial={reduceMotion ? { opacity: 0 } : { clipPath: clipFrom(origin), opacity: 0.6 }}
+          key="project-page"
+          role="dialog"
+          transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
+        >
+          <div className="project-carousel-bar">
+            {count > 1 ? (
+              <>
+                <button aria-label={t('project.previous')} className="carousel-arrow" onClick={() => go(-1)} type="button">
+                  <ChevronLeft size={20} />
+                </button>
+                <span aria-live="polite" className="carousel-count">
+                  {index + 1} / {count}
+                </span>
+                <button aria-label={t('project.next')} className="carousel-arrow" onClick={() => go(1)} type="button">
+                  <ChevronRight size={20} />
+                </button>
+              </>
+            ) : null}
+            <button aria-label={t('project.backToAll')} className="icon-button carousel-close" onClick={closeProject} type="button">
+              <X size={24} />
+            </button>
+          </div>
+          <AnimatePresence custom={direction} initial={false} mode="wait">
+            <m.div
+              animate={{ opacity: 1, x: 0 }}
+              className="project-page-body"
+              drag={count > 1 ? 'x' : false}
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.2}
+              exit={{ opacity: 0, x: reduceMotion ? 0 : -32 * direction }}
+              initial={{ opacity: 0, x: reduceMotion ? 0 : 32 * direction }}
+              key={current.slug}
+              onDragEnd={(_, info) => {
+                if (Math.abs(info.offset.x) > 80) go(info.offset.x < 0 ? 1 : -1);
+              }}
+              transition={{ duration: 0.24, ease: [0.2, 0, 0, 1], delay: 0.06 }}
+            >
+              <ProjectBoardCard expanded project={current} />
+            </m.div>
+          </AnimatePresence>
+        </m.section>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+/** Every project, filterable by CV (the nav's Projects button). */
+function ProjectsOverlay(props: PortfolioOverlayProps) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const [filter, setFilter] = useState<RoomTheme | 'all'>('all');
+  const projects = filter === 'all' ? props.projects : projectsForTheme(props.projects, filter);
+  const options: { id: RoomTheme | 'all'; label: string }[] = [
+    { id: 'all', label: t('project.filterAll') },
+    ...portfolioThemes.map((theme) => ({ id: theme.id, label: localized.shortTitle(localized.theme(theme).title) })),
+  ];
+  return (
+    <OverlayShell className="project-board-panel" title={t('panel.allProjects')} wide>
+      <div aria-label={t('project.filterLabel')} className="project-filter" role="group">
+        {options.map((option) => (
+          <button aria-pressed={filter === option.id} key={option.id} onClick={() => setFilter(option.id)} type="button">
+            {option.label}
+          </button>
         ))}
       </div>
+      <DataNotice {...props} />
+      <ProjectBoard projects={projects} />
+    </OverlayShell>
+  );
+}
+
+const projectThemes = new Map(portfolioProjects.map((project) => [project.slug, project.themes]));
+
+function projectsForTheme(projects: Project[], theme: RoomTheme) {
+  return projects.filter((project) => projectThemes.get(project.slug)?.includes(theme));
+}
+
+function RoomsOverlay({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const setRoom = usePortfolioStore((state) => state.setRoom);
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  const doors: { id: RoomId; name: string; meta: string; accent: string }[] = [
+    { id: 'main', name: t('hallway.myRoom'), meta: t('hallway.myRoomMeta'), accent: '#FFB55E' },
+    ...portfolioThemes.map((theme) => ({
+      id: theme.id,
+      name: localized.shortTitle(localized.theme(theme).title),
+      meta: t('hallway.projectsCount', { count: projectsForTheme(projects, theme.id).length }),
+      accent: theme.accent,
+    })),
+    { id: 'archive', name: t('hallway.archive'), meta: t('hallway.archiveMeta'), accent: '#B0FFFE' },
+  ];
+
+  return (
+    <OverlayShell className="hallway-panel" title={t('panel.hallway')} wide>
+      <ol className="hallway">
+        {doors.map((door) => {
+          const here = door.id === currentRoomId;
+          return (
+            <li key={door.id}>
+              <button
+                aria-current={here ? 'location' : undefined}
+                aria-label={here ? t('hallway.hereLabel', { name: door.name }) : t('hallway.doorLabel', { name: door.name, meta: door.meta })}
+                className={`hall-door ${here ? 'is-here' : ''}`.trim()}
+                disabled={here}
+                onClick={() => setRoom(door.id)}
+                style={{ '--room-accent': door.accent } as CSSProperties}
+                type="button"
+              >
+                <span className="hall-door-sign">{door.name}</span>
+                <span aria-hidden="true" className="hall-door-frame">
+                  <span className="hall-door-light" />
+                  <span className="hall-door-leaf">
+                    <span className="hall-door-knob" />
+                  </span>
+                </span>
+                <span className="hall-door-meta">{here ? t('hallway.here') : door.meta}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </OverlayShell>
+  );
+}
+
+function ThemeOverlay(props: PortfolioOverlayProps) {
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const base = portfolioThemes.find((item) => item.id === currentRoomId);
+  if (!base) return <ProjectsOverlay {...props} />;
+  const theme = localized.theme(base);
+  const projects = projectsForTheme(props.projects, theme.id);
+
+  return (
+    <OverlayShell className="project-board-panel theme-panel" title={theme.title} wide>
+      <header className="theme-panel-head" style={{ '--room-accent': theme.accent } as CSSProperties}>
+        <details className="theme-skills-toggle" open={typeof window === 'undefined' || window.matchMedia('(min-width: 761px)').matches}>
+          <summary>{t('theme.skillsFromCv')}</summary>
+          <dl className="theme-skills">
+            {theme.skills.map((line) => (
+              <div key={line.label}>
+                <dt>{line.label}</dt>
+                <dd>
+                  <TechChips items={line.items} label={line.label} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </header>
+      <DataNotice {...props} />
+      <ProjectBoard projects={projects} />
     </OverlayShell>
   );
 }
 
 function MailboxOverlay() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
   const [fallbackEmail, setFallbackEmail] = useState(aboutProfile.email);
@@ -533,47 +774,45 @@ function MailboxOverlay() {
 
       if (result.emailDelivery === 'fallback') {
         setStatus('error');
-        setMessage(
-          `Resend is not available right now. You can email me directly at ${result.contactEmail}.`,
-        );
+        setMessage(t('mailbox.resendDown', { email: result.contactEmail }));
       } else {
         setStatus('success');
-        setMessage('Message sent successfully. I will get back to you soon!');
+        setMessage(t('mailbox.success'));
       }
       form.reset();
     } catch (error) {
       setStatus('error');
       setMessage(
         error instanceof Error
-          ? `${error.message} You can email me directly at ${fallbackEmail}.`
-          : `Message failed. You can email me directly at ${fallbackEmail}.`,
+          ? t('mailbox.errorWithDirect', { error: error.message, email: fallbackEmail })
+          : t('mailbox.failed', { email: fallbackEmail }),
       );
     }
   }
 
   return (
-    <OverlayShell title="Mailbox">
+    <OverlayShell title={t('panel.mailbox')}>
       <form className="contact-form" onSubmit={submitMessage}>
         <label>
-          Name
+          {t('mailbox.name')}
           <input name="name" required minLength={2} />
         </label>
         <label>
-          Email
+          {t('mailbox.email')}
           <input name="email" required type="email" />
         </label>
         <label>
-          Message
+          {t('mailbox.message')}
           <textarea name="message" required minLength={10} rows={5} />
         </label>
         <button className="primary-button" disabled={status === 'loading'} type="submit">
           <Mail size={16} />
-          {status === 'loading' ? 'Sending…' : 'Send message'}
+          {status === 'loading' ? t('mailbox.sending') : t('mailbox.send')}
         </button>
         {message ? <p className={`form-status form-status-${status}`}>{message}</p> : null}
         {status === 'error' ? (
           <a className="text-link" href={`mailto:${fallbackEmail}`}>
-            Write me directly at {fallbackEmail}
+            {t('mailbox.writeDirect', { email: fallbackEmail })}
           </a>
         ) : null}
       </form>
@@ -582,53 +821,156 @@ function MailboxOverlay() {
 }
 
 function AboutOverlay() {
+  const { t } = useTranslation();
+  const { about } = useLocalized();
   return (
-    <OverlayShell title="Wall Portrait">
-      <div className="dialogue-box">
-        <p className="speaker">{aboutProfile.name}</p>
-        <p>{aboutProfile.summary}</p>
-        <p>{aboutProfile.direction}</p>
-        <p className="muted">{aboutProfile.contact}</p>
+    <OverlayShell className="about-panel" title={about.name}>
+      <img alt="" className="about-photo" src="/assets/Me/yo-400.webp" />
+      <div className="about-copy">
+        <p>{about.summary}</p>
+        <p>{about.direction}</p>
+        <div className="project-card-cta-row">
+          <a className="card-toggle card-toggle-link" href={aboutProfile.github} rel="noreferrer" target="_blank">
+            <Github size={16} /> GitHub
+          </a>
+          <a className="card-toggle card-toggle-link" href={aboutProfile.linkedin} rel="noreferrer" target="_blank">
+            <Linkedin size={16} /> LinkedIn
+          </a>
+          <a className="card-toggle card-toggle-link" href={`mailto:${aboutProfile.email}`}>
+            <Mail size={16} /> {t('about.email')}
+          </a>
+        </div>
       </div>
     </OverlayShell>
   );
 }
 
-function BookshelfOverlay({ skills }: { skills: Skill[] }) {
+function CloseUpBar({ title, hint, children, beside = false }: { title: string; hint: string; children?: ReactNode; beside?: boolean }) {
+  const closeOverlay = usePortfolioStore((state) => state.closeOverlay);
+  const { t } = useTranslation();
   return (
-    <OverlayShell title="Bookshelf">
-      <SkillsGrid skills={skills} />
-      <div className="stack-list">
-        {knowledgeNotes.map((note) => (
-          <article className="detail-card" key={note.title}>
-            <h3>{note.title}</h3>
-            <p>{note.body}</p>
-          </article>
+    <m.nav
+      animate={{ opacity: 1, y: 0 }}
+      aria-label={title}
+      className={`closeup-bar ${beside ? 'is-beside' : ''}`.trim()}
+      exit={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 16 }}
+      transition={{ duration: 0.25 }}
+    >
+      <div className="closeup-bar-head">
+        <p>
+          <strong>{title}</strong> <span>{hint}</span>
+        </p>
+        <button className="closeup-back" onClick={closeOverlay} type="button">
+          <X size={16} /> {t('closeup.back')}
+        </button>
+      </div>
+      {children}
+    </m.nav>
+  );
+}
+
+/** The open book's pages as HTML, laid exactly over the 3D book once it has opened. */
+function OpenBookPages({ book }: { book: SkillBook }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      aria-label={book.title}
+      className="book-pages"
+      key={book.id}
+      role="region"
+      style={{ '--book-color': book.color, '--book-aspect': READING_FIT.aspect, '--book-h': READING_FIT.height, '--book-w': READING_FIT.width } as CSSProperties}
+    >
+      <div className="book-page book-page-left">
+        <h3>{book.title}</h3>
+        <span aria-label={t('skill.outOf', { level: book.level })} className="book-level">
+          {Array.from({ length: 5 }, (_, i) => (
+            <i className={i < book.level ? 'is-on' : ''} key={i} />
+          ))}
+        </span>
+        <p>{book.reasoning}</p>
+      </div>
+      <ul className="book-page book-page-right" style={{ '--rows': Math.max(book.techs.length, 8) } as CSSProperties}>
+        {book.techs.map((tech) => (
+          <li key={tech}>
+            {getTechIcon(tech) ? <TechIcon name={tech} size={18} /> : <span aria-hidden="true" className="book-bullet" />}
+            {tech}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function BookshelfOverlay() {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const books = useMemo(() => skillBooks.map((book) => localized.skillBook(book)), [localized]);
+  const focusedItem = usePortfolioStore((state) => state.focusedItem);
+  const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
+  const open = books.find((book) => book.id === focusedItem);
+
+  return (
+    <>
+      <CloseUpBar hint={t('closeup.bookshelfHint')} title={t('closeup.bookshelf')}>
+        <div className="closeup-chips" role="group" aria-label={t('closeup.skillBooks')}>
+          {books.map((book) => (
+            <button
+              aria-pressed={book.id === focusedItem}
+              key={book.id}
+              onClick={() => setFocusedItem(book.id === focusedItem ? null : book.id)}
+              style={{ '--chip-color': book.color } as CSSProperties}
+              type="button"
+            >
+              {book.title}
+            </button>
+          ))}
+        </div>
+      </CloseUpBar>
+      {open ? <OpenBookPages book={open} /> : null}
+    </>
+  );
+}
+
+/** The room's cork board and highlights wall: only the featured projects. */
+/** A themed room's centerpiece seen up close: its projects are clickable in the scene. */
+function CenterpieceOverlay() {
+  const { t } = useTranslation();
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  const openProject = usePortfolioStore((state) => state.openProject);
+  const localized = useLocalized();
+  const projects = portfolioProjects.filter((project) => project.themes.includes(currentRoomId as RoomTheme));
+  const slugs = projects.map((project) => project.slug);
+  return (
+    <CloseUpBar hint={t('closeup.centerpieceHint')} title={t(`world.centerpiece.${currentRoomId}`)}>
+      <div aria-label={t('closeup.centerpieceHint')} className="closeup-chips" role="group">
+        {projects.map((project) => (
+          <button key={project.slug} onClick={(event) => openProject(project.slug, slugs, originFromElement(event.currentTarget))} type="button">
+            {localized.project(project).title.split(/[—–]/)[0]!.trim()}
+          </button>
         ))}
       </div>
-    </OverlayShell>
+    </CloseUpBar>
   );
 }
 
 function PostersOverlay({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
   const featured = useMemo(() => projects.filter((project) => project.featured), [projects]);
-
   return (
-    <OverlayShell title="Posters" wide>
-      <div className="project-grid">
-        {featured.map((project) => (
-          <ProjectCard key={project.id} project={project} />
-        ))}
-      </div>
+    <OverlayShell className="project-board-panel" title={t('panel.posters')} wide>
+      <ProjectBoard projects={featured} />
     </OverlayShell>
   );
 }
 
 function FutureOverlay() {
+  const { t } = useTranslation();
+  const { futureIdeas: ideas } = useLocalized();
   return (
-    <OverlayShell title="Dream Projects">
+    <OverlayShell title={t('panel.dreams')}>
       <div className="stack-list">
-        {futureIdeas.map((idea) => (
+        {ideas.map((idea) => (
           <article className="detail-card" key={idea}>
             <p>{idea}</p>
           </article>
@@ -639,85 +981,129 @@ function FutureOverlay() {
 }
 
 function RecruiterOverlay(props: PortfolioOverlayProps) {
+  const { t } = useTranslation();
+  const { about } = useLocalized();
   return (
-    <OverlayShell title="Recruiter Mode" wide>
+    <OverlayShell title={t('panel.recruiter')} wide>
       <DataNotice {...props} />
       <div className="recruiter-summary">
         <section>
-          <h3>About</h3>
-          <p>{aboutProfile.summary}</p>
+          <h3>{t('recruiterPanel.about')}</h3>
+          <p>{about.summary}</p>
         </section>
         <section>
-          <h3>Proof Of Work</h3>
+          <h3>{t('recruiterPanel.proof')}</h3>
           <div className="project-grid compact">
             {props.projects.map((project) => (
               <article className="detail-card" key={project.id}>
                 <h4>{project.title}</h4>
                 <p>{project.description}</p>
-                <ChipList items={project.stack} label={`${project.title} stack`} />
+                <ChipList items={project.stack} label={t('project.stackLabel', { title: project.title })} />
               </article>
             ))}
           </div>
         </section>
         <section>
-          <h3>Technical Direction</h3>
-          <p>
-            The portfolio is built as a real full-stack product: typed contracts, REST API, database
-            persistence, Dockerized services, and a UI that demonstrates async behavior.
-          </p>
+          <h3>{t('recruiterPanel.direction')}</h3>
+          <p>{t('recruiterPanel.directionText')}</p>
         </section>
       </div>
     </OverlayShell>
   );
 }
 
+/** The one place for preferences: your name tag, the language and the music. */
 function SettingsOverlay() {
+  const { t } = useTranslation();
   const muted = usePortfolioStore((state) => state.muted);
   const setMuted = usePortfolioStore((state) => state.setMuted);
+  const currentTrackIndex = usePortfolioStore((state) => state.currentTrackIndex);
+  const setCurrentTrackIndex = usePortfolioStore((state) => state.setCurrentTrackIndex);
+  const name = useCharacterStore((state) => state.name);
+  const setName = useCharacterStore((state) => state.setName);
+  const [draft, setDraft] = useState(name);
+  const trackIndex = normalizeTrackIndex(currentTrackIndex);
 
   return (
-    <OverlayShell title="Settings">
-      <label className="setting-row">
-        <span>Audio muted</span>
-        <input
-          checked={muted}
-          onChange={(event) => setMuted(event.target.checked)}
-          type="checkbox"
-        />
-      </label>
-      <p className="muted">
-        Playlist loaded from local audio assets: Glownes, The Flow, and The Waves.
-      </p>
+    <OverlayShell className="settings-panel" title={t('panel.settings')}>
+      <form
+        className="settings-section"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setName(draft.trim() || t('nameTag.visitor'));
+        }}
+      >
+        <label htmlFor="settings-name">{t('settings.name')}</label>
+        <div className="settings-name-row">
+          <input id="settings-name" maxLength={20} onChange={(event) => setDraft(event.target.value)} value={draft} />
+          <button className="card-toggle" disabled={draft.trim() === name} type="submit">
+            {t('settings.save')}
+          </button>
+        </div>
+      </form>
+      <div className="settings-section">
+        <span className="settings-label">{t('settings.language')}</span>
+        <LangSwitch />
+      </div>
+      <div className="settings-section">
+        <span className="settings-label">{t('settings.music')}</span>
+        <ul className="settings-tracks">
+          {musicTracks.map((track, index) => {
+            const playing = index === trackIndex && !muted;
+            return (
+              <li key={track.title}>
+                <button
+                  aria-pressed={playing}
+                  className={index === trackIndex ? 'is-current' : ''}
+                  onClick={() => {
+                    if (index === trackIndex) setMuted(!muted);
+                    else {
+                      setCurrentTrackIndex(index);
+                      setMuted(false);
+                    }
+                  }}
+                  type="button"
+                >
+                  {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
+                  <span>
+                    <strong>{track.title}</strong> {track.artist}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <VolumeMixer />
+      </div>
     </OverlayShell>
   );
 }
 
-const GOAL_STATUS_COLUMNS: { status: 'planned' | 'in_progress' | 'done'; label: string }[] = [
-  { status: 'planned', label: 'Planned' },
-  { status: 'in_progress', label: 'In Progress' },
-  { status: 'done', label: 'Done' },
-];
+const GOAL_STATUS_COLUMNS = ['planned', 'in_progress', 'done'] as const;
 
 function GoalsOverlay() {
-  const { goals, loading, error, usingFallback } = useGoalsAndTrophies();
+  const { goals: rawGoals, loading, error, usingFallback } = useGoalsAndTrophies();
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const goals = useMemo(() => rawGoals.map((goal) => localized.goal(goal)), [rawGoals, localized]);
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
 
   return (
-    <OverlayShell title="Vision Board" wide>
+    <OverlayShell title={t('panel.visionBoard')} wide>
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
       <div className="project-grid">
-        {GOAL_STATUS_COLUMNS.map((column) => {
+        {GOAL_STATUS_COLUMNS.map((status) => {
           const columnGoals = goals
-            .filter((goal) => goal.status === column.status)
+            .filter((goal) => goal.status === status)
             .sort((a, b) => a.orderIndex - b.orderIndex);
 
           return (
-            <section key={column.status}>
+            <section key={status}>
               <h3>
-                <Target size={18} /> {column.label}
+                <Target size={18} /> {t(`goals.${status}`)}
               </h3>
               {columnGoals.length === 0 ? (
-                <p className="muted">Nothing here yet.</p>
+                <p className="muted">{t('goals.empty')}</p>
               ) : (
                 columnGoals.map((goal) => (
                   <article className="detail-card" key={goal.id}>
@@ -726,14 +1112,14 @@ function GoalsOverlay() {
                       <span>{goal.category}</span>
                     </div>
                     <p>{goal.description}</p>
-                    <p className="muted">Target: {formatTimelineDate(goal.targetDate ?? null)}</p>
+                    <p className="muted">{t('goals.target', { date: formatTimelineDate(goal.targetDate ?? null) })}</p>
                     {goal.status === 'done' && goal.trophyId ? (
                       <button
                         className="card-toggle"
                         onClick={() => setOverlay('trophies')}
                         type="button"
                       >
-                        <Trophy size={16} /> View trophy
+                        <Trophy size={16} /> {t('goals.viewTrophy')}
                       </button>
                     ) : null}
                   </article>
@@ -747,45 +1133,103 @@ function GoalsOverlay() {
   );
 }
 
-function TrophiesOverlay() {
-  const { trophies, loading, error, usingFallback } = useGoalsAndTrophies();
+const trophyProjects = new Map(portfolioTrophies.map((trophy) => [trophy.title, trophy.projects ?? []]));
+const projectsBySlug = new Map(portfolioProjects.map((project) => [project.slug, project]));
+
+function TrophyStory({ trophy: rawTrophy }: { trophy: TrophyItem }) {
+  const openProject = usePortfolioStore((state) => state.openProject);
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const trophy = localized.trophy(rawTrophy);
+  const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
+  const style = trophyStyle(trophy.category, trophy.icon);
+  const projects = (trophyProjects.get(rawTrophy.title) ?? [])
+    .map((slug) => projectsBySlug.get(slug))
+    .filter((project) => project !== undefined)
+    .map((project) => ({ ...localized.project(project), highlight: localized.extra(project.slug)?.highlight ?? project.highlight }));
 
   return (
-    <OverlayShell title="Trophy Shelf" wide>
-      <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
-      <div className="project-grid">
-        {trophies.map((trophy) => (
-          <article className="detail-card" key={trophy.id}>
-            <div className="card-heading">
-              <h3>
-                <Trophy size={18} /> {trophy.title}
-              </h3>
-              <span>{trophy.category}</span>
-            </div>
-            <p>{trophy.description}</p>
-            <p className="muted">Earned {formatTimelineDate(trophy.dateEarned)}</p>
-            {trophy.proofUrl ? (
-              <a
-                className="card-toggle"
-                href={trophy.proofUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Proof <ExternalLink size={16} />
-              </a>
-            ) : null}
-          </article>
-        ))}
-      </div>
-    </OverlayShell>
+    <m.article
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      aria-label={trophy.title}
+      className="trophy-story"
+      exit={{ opacity: 0, x: 24 }}
+      initial={{ opacity: 0, x: 24 }}
+      key={trophy.id}
+      style={{ '--trophy-color': style.deep } as unknown as MotionStyle}
+      transition={{ duration: 0.28 }}
+    >
+      <button aria-label={t('trophy.close')} className="trophy-story-close" onClick={() => setFocusedItem(null)} type="button">
+        <X size={18} />
+      </button>
+      <header>
+        <TrophyBadge category={trophy.category} shape={trophy.icon} size={60} />
+        <div>
+          <p className="trophy-row-meta">
+            {t(`trophy.categories.${trophy.category.trim().toLowerCase()}`, { defaultValue: style.label })} · {formatTimelineDate(trophy.dateEarned)}
+          </p>
+          <h3>{trophy.title}</h3>
+        </div>
+      </header>
+      <p>{trophy.description}</p>
+      {projects.length ? (
+        <section className="trophy-project">
+          <p className="trophy-project-kicker">{t('trophy.behind')}</p>
+          <ul className="project-list">
+            {projects.map((project) => (
+              <li key={project.slug}>
+                <ProjectRow
+                  onOpen={(row) => openProject(project.slug, projects.map((item) => item.slug), originFromElement(row))}
+                  project={project}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {trophy.proofUrl && !projects.some((project) => project.githubUrl === trophy.proofUrl || project.liveUrl === trophy.proofUrl) ? (
+        <a className="trophy-proof trophy-story-proof" href={trophy.proofUrl} rel="noreferrer" target="_blank">
+          {t('trophy.proof')} <ExternalLink size={13} />
+        </a>
+      ) : null}
+      {projects.length === 0 && !trophy.proofUrl ? <p className="muted">{t('trophy.noLink')}</p> : null}
+    </m.article>
+  );
+}
+
+function TrophiesOverlay() {
+  const { trophies } = useGoalsAndTrophies();
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const focusedItem = usePortfolioStore((state) => state.focusedItem);
+  const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
+  const picked = trophies.find((trophy) => trophy.id === focusedItem);
+
+  return (
+    <>
+      <CloseUpBar beside={Boolean(picked)} hint={t('closeup.trophyHint')} title={t('closeup.trophyShelf')}>
+        {/* the same trophies as readable chips: small plaques are hard to read on a phone */}
+        <div aria-label={t('closeup.trophyShelf')} className="closeup-chips" role="group">
+          {trophies.map((trophy) => (
+            <button aria-pressed={trophy.id === focusedItem} key={trophy.id} onClick={() => setFocusedItem(trophy.id === focusedItem ? null : trophy.id)} type="button">
+              {localized.trophy(trophy).title}
+            </button>
+          ))}
+        </div>
+      </CloseUpBar>
+      <AnimatePresence mode="wait">{picked ? <TrophyStory trophy={picked} /> : null}</AnimatePresence>
+    </>
   );
 }
 
 function PostsOverlay() {
-  const { posts, loading, error, usingFallback } = useBlogData();
+  const { posts: rawPosts, loading, error, usingFallback } = useBlogData();
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  const posts = useMemo(() => rawPosts.map((post) => localized.post(post)), [rawPosts, localized]);
 
   return (
-    <OverlayShell title="Bulletin Board" wide>
+    <OverlayShell title={t('panel.bulletin')} wide>
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
       <div className="grid-list">
         {posts.map((post) => (
@@ -804,9 +1248,10 @@ function PostsOverlay() {
 
 function DevlogOverlay() {
   const { devlog, loading, error, usingFallback } = useBlogData();
+  const { t } = useTranslation();
 
   return (
-    <OverlayShell title="Activity Feed" wide>
+    <OverlayShell title={t('panel.activity')} wide>
       <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
       <div className="grid-list">
         {devlog.map((entry) => (
@@ -819,7 +1264,7 @@ function DevlogOverlay() {
             </div>
             <p>{entry.message}</p>
             <p className="muted">
-              {entry.branch} · {entry.commitCount} commit{entry.commitCount === 1 ? '' : 's'}
+              {entry.branch} · {t('devlog.commits', { count: entry.commitCount })}
             </p>
             <a className="card-toggle" href={entry.commitUrl} rel="noreferrer" target="_blank">
               {entry.commitSha.slice(0, 7)} <ExternalLink size={16} />
@@ -831,15 +1276,28 @@ function DevlogOverlay() {
   );
 }
 
-export function PortfolioOverlay(props: PortfolioOverlayProps) {
+export function PortfolioOverlay(rawProps: PortfolioOverlayProps) {
+  const { t } = useTranslation();
+  const localized = useLocalized();
+  // Spanish text is merged once here; every panel below reads the localized lists
+  const props = useMemo(
+    () => ({
+      ...rawProps,
+      projects: rawProps.projects.map((project) => localized.project(project)),
+      skills: rawProps.skills.map((skill) => localized.skill(skill)),
+      experiences: rawProps.experiences.map((experience) => localized.experience(experience)),
+    }),
+    [rawProps, localized],
+  );
   const activeOverlay = usePortfolioStore((state) => state.activeOverlay);
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
 
   const overlayMap: Record<Exclude<OverlayType, null>, ReactNode> = {
     computer: <ComputerOverlay {...props} />,
     projects: <ProjectsOverlay {...props} />,
     mailbox: <MailboxOverlay />,
     about: <AboutOverlay />,
-    bookshelf: <BookshelfOverlay skills={props.skills} />,
+    bookshelf: <BookshelfOverlay />,
     posters: <PostersOverlay projects={props.projects} />,
     future: <FutureOverlay />,
     settings: <SettingsOverlay />,
@@ -848,16 +1306,29 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
     trophies: <TrophiesOverlay />,
     posts: <PostsOverlay />,
     devlog: <DevlogOverlay />,
+    rooms: <RoomsOverlay projects={props.projects} />,
+    theme: <ThemeOverlay {...props} />,
+    centerpiece: <CenterpieceOverlay />,
     switch: (
-      <Suspense fallback={<OverlayShell title="Interview Battle" wide><p>Loading battle…</p></OverlayShell>}>
+      <Suspense fallback={<OverlayShell title={t('panel.battle')} wide><p>{t('panel.battleLoading')}</p></OverlayShell>}>
         <PokemonOverlay />
       </Suspense>
     ),
   };
 
+  const closeUp = Boolean(getFocusView(activeOverlay, currentRoomId));
+
   return (
-    <AnimatePresence>
-      {activeOverlay ? <div className="overlay-backdrop">{overlayMap[activeOverlay]}</div> : null}
-    </AnimatePresence>
+    <>
+      <AnimatePresence>
+        {activeOverlay ? (
+          // keyed per panel, so a panel that is leaving finishes its own exit animation
+          <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()} key={activeOverlay}>
+            {overlayMap[activeOverlay]}
+          </div>
+        ) : null}
+      </AnimatePresence>
+      <ProjectPage projects={props.projects} />
+    </>
   );
 }

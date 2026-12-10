@@ -17,7 +17,8 @@ export async function sendContactEmail(data: {
   }
 
   try {
-    await resend.emails.send({
+    // the SDK reports HTTP failures (bad key, 4xx/5xx) in `error` instead of throwing
+    const { error } = await resend.emails.send({
       from: 'Portfolio Contact <onboarding@resend.dev>',
       to: CONTACT_EMAIL,
       subject: `New message from ${data.name}`,
@@ -30,6 +31,11 @@ export async function sendContactEmail(data: {
         <p>${data.message}</p>
       `,
     });
+
+    if (error) {
+      console.error('Resend rejected the contact email:', error);
+      return 'fallback';
+    }
 
     return 'sent';
   } catch (error) {

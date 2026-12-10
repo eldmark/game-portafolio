@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { i18n } from '@/i18n';
 
 interface Props {
   children?: ReactNode;
@@ -36,36 +37,33 @@ class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="loading-screen" style={{ textAlign: 'center', padding: '40px' }}>
           <div className="entry-copy" style={{ margin: '0 auto' }}>
-            <h1>Oops! Something went wrong</h1>
+            <h1>{i18n.t('error.title')}</h1>
             {isWebGL ? (
               <>
-                <p>
-                  It looks like your browser or device is having trouble with WebGL (3D graphics).
-                  This can happen if you have too many tabs open or if your GPU is busy.
-                </p>
+                <p>{i18n.t('error.webgl')}</p>
                 <div className="entry-actions" style={{ justifyContent: 'center', marginTop: '20px' }}>
                   <button 
                     className="primary-button" 
                     onClick={() => window.location.reload()}
                     type="button"
                   >
-                    Try Refreshing
+                    {i18n.t('error.refresh')}
                   </button>
                   <a href="/#/recruiter" className="secondary-button">
-                    Use 2D Recruiter Mode
+                    {i18n.t('error.use2d')}
                   </a>
                 </div>
               </>
             ) : (
               <>
-                <p>An unexpected error occurred while loading the experience.</p>
+                <p>{i18n.t('error.unexpected')}</p>
                 <button 
                   className="primary-button" 
                   onClick={() => window.location.reload()}
                   style={{ marginTop: '20px' }}
                   type="button"
                 >
-                  Reload Page
+                  {i18n.t('error.reload')}
                 </button>
               </>
             )}

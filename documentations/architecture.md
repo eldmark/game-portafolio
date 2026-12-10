@@ -96,7 +96,7 @@ request
   → errorHandler
 ```
 
-Notable details in [`apps/backend/src/index.ts`](../apps/backend/src/index.ts):
+Notable details in [`apps/backend/src/app.ts`](../apps/backend/src/app.ts) (the app, importable by tests) — [`index.ts`](../apps/backend/src/index.ts) only listens and shuts down:
 
 - `app.set('trust proxy', 1)` — behind the reverse proxy, every request would otherwise appear to come from the proxy's IP and all clients would share one rate-limit bucket.
 - `express.json`'s `verify` hook stores the raw request bytes on `req.rawBody`. HMAC signatures must be computed over the exact bytes GitHub sent; re-serializing the parsed JSON would produce a different digest.
@@ -160,17 +160,19 @@ Delete behavior is deliberate: media dies with its project and dialogue logs die
 
 | Route | Purpose |
 | --- | --- |
-| `/#/` | 3D room experience |
-| `/#/recruiter` | Linear, scannable view |
+| `/#/` | Landing, then the 3D room experience |
+| `/#/recruiter` | Recruiter mode: the whole portfolio as one page |
 | `/#/recruiter/:section` | Deep link into a section |
 | `/#/admin/login` | Admin login |
 | `/#/admin` | Dashboard (guarded by `ProtectedRoute`) |
 
 ### Feature modules
 
-- **room** — React Three Fiber scene: `RoomScene`, `RoomStage`, `Player`, `AudioManager`, plus declarative `room-objects.ts` / `rooms.ts` definitions. Interactable objects are data, not components, so adding one is a config edit.
-- **recruiter** — the same portfolio content as a fast linear page.
-- **overlays** — panels the room opens over the 3D canvas.
+- **room** — React Three Fiber scene: `RoomScene`, `RoomStage`, `Player`, `AudioManager`, plus declarative `room-objects.ts` / `rooms.ts` definitions. Interactable objects are data, not components, so adding one is a config edit. `rooms.ts` defines the main room, the Archive and five themed rooms (one per CV track, from `portfolioThemes` in the shared content); each themed room has a centerpiece in `props/themes/` (NAS, Linux desktop, game console, neural network, data dashboard) whose camera close-up is described by a `*.focus.ts` file and resolved in `focus.ts`. Ambience and sound effects are synthesized with Web Audio (`ambience.ts`, `sfx.ts`); the window sky follows the visitor's local time (`props/sky.ts`, `lib/time-of-day.ts`).
+- **overlays** — panels the room opens over the 3D canvas, the hallway of doors, the close-up bars (bookshelf, trophies, centerpieces) and the full-screen project page, which grows out of the element that opened it.
+- **intro** — the map zoom into Guatemala, once per session.
+- **legal** — consent, terms and privacy (the footer on the landing and in recruiter mode).
+- **recruiter** — the same portfolio content as one page.
 - **admin** — login, dashboard CRUD, analytics charts.
 - **pokemon** — a self-contained battle mini-game with its own store.
 
@@ -180,7 +182,11 @@ The heavy routes are mounted with `React.lazy` + `Suspense` in [`App.tsx`](../ap
 
 ### State
 
-Zustand, one store per concern — global UI (`store.ts`), auth (`auth-store.ts`), character (`character-store.ts`), battle (`useBattleStore.ts`). The app's global state is genuinely small: overlay visibility, audio, tutorial flags, token. A heavier state library would add ceremony without improving anything.
+Zustand, one store per concern — global UI (`store.ts`: room, overlay, opened project), auth (`auth-store.ts`), character name (`character-store.ts`), audio levels (`audio-settings.ts`), battle (`useBattleStore.ts`).
+
+### Internationalization
+
+i18next with English and Spanish dictionaries in `src/i18n/`. UI strings live there; portfolio content is translated in `packages/shared/src/content.es.ts` and applied by `useLocalized`, so the API keeps serving one canonical (English) record per item. The app's global state is genuinely small: overlay visibility, audio, tutorial flags, token. A heavier state library would add ceremony without improving anything.
 
 ### Fallback-first data loading
 

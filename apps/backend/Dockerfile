@@ -1,5 +1,5 @@
 # Build stage for dependencies
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
@@ -13,7 +13,7 @@ COPY packages/shared/package.json packages/shared/package.json
 RUN npm ci
 
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json tsconfig.base.json ./
@@ -26,7 +26,7 @@ RUN npm run prisma:generate --workspace @portfolio/backend
 RUN npm run build --workspace @portfolio/backend
 
 # Development stage
-FROM node:20-alpine AS development
+FROM node:24-alpine AS development
 WORKDIR /app
 ENV NODE_ENV=development
 RUN apk add --no-cache openssl
@@ -40,7 +40,7 @@ EXPOSE 4000
 CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && npm run dev --workspace @portfolio/backend"]
 
 # Production stage
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -73,4 +73,7 @@ USER expressjs
 
 EXPOSE 4000
 
-CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && npm run start --workspace @portfolio/backend"]
+# Migrate, then sync portfolio content (non-destructive upsert, no --prune) so every
+# start, deploy or manual restart, serves the content in packages/shared. A failed sync is
+# logged but does not keep the API down.
+CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && (npm run db:sync-content --workspace @portfolio/backend || echo 'WARNING: content sync failed, starting API anyway') && npm run start --workspace @portfolio/backend"]

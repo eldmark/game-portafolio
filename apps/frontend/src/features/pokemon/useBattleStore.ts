@@ -39,7 +39,7 @@ type BattleState = {
   resetBattle: () => void;
 };
 
-export const useBattleStore = create<BattleState>((set, get) => ({
+export const useBattleStore = create<BattleState>((set) => ({
   phase: 'opponent_select',
   opponent: null,
   marcoHp: 100,

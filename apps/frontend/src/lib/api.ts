@@ -27,7 +27,7 @@ import type {
 } from '@portfolio/shared';
 import { useAuthStore, type AuthUser } from './auth-store';
 
-function normalizeApiUrl(rawValue?: string) {
+export function normalizeApiUrl(rawValue?: string) {
   const raw = rawValue?.trim();
 
   if (!raw) {
@@ -50,17 +50,13 @@ function normalizeApiUrl(rawValue?: string) {
   return `${protocol}//${raw}`.replace(/\/+$/, '');
 }
 
-function buildApiUrl(baseUrl: string, path: string) {
+export function buildApiUrl(baseUrl: string, path: string) {
+  // plain concatenation: new URL('/path', base) would drop a path prefix such as /api
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-
-  if (/^https?:\/\//i.test(baseUrl)) {
-    return new URL(normalizedPath, `${baseUrl}/`).toString();
-  }
-
   return `${baseUrl}${normalizedPath}`;
 }
 
-const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL);
+const API_URL = normalizeApiUrl(import.meta.env?.VITE_API_URL);
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const { token } = useAuthStore.getState();

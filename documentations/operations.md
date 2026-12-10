@@ -104,6 +104,18 @@ Migrations are applied with `prisma migrate deploy` (never `migrate dev`, which 
 
 `npm run db:seed` is **destructive** — it wipes existing records before recreating them. It exists for development databases only.
 
+### Updating portfolio content in production
+
+Projects, experiences, skills, trophies and the themed rooms live in one file, `packages/shared/src/content.ts`. The frontend uses it as offline fallback and the backend writes it to the database, so edit it there (not in the seed). The backend container applies it on every start, so a normal deploy needs no command. To apply it by hand (for example after editing the file on the server) without touching users, messages, visits, posts or goals:
+
+```bash
+docker exec portfolio-backend npm run db:sync-content --workspace @portfolio/backend
+# also delete projects/experiences/skills that are no longer in content.ts:
+docker exec portfolio-backend npm run db:sync-content --workspace @portfolio/backend -- --prune
+```
+
+Projects are matched by `slug`, experiences by `company` + `role`, skills by `name`, trophies by `title` (trophies are never pruned). Deleting a project cascades its media and detaches (does not delete) its posts.
+
 ### Volume safety
 
 Data lives in the `postgres-data` named volume. `docker compose down` preserves it. **`docker compose down -v` destroys it.** Do not use `-v` on the production host.

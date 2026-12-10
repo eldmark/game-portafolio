@@ -8,6 +8,17 @@ export const projectMediaSchema = z.object({
   orderIndex: z.number().int().default(0),
 });
 
+/**
+ * A PATCH schema: every field optional, and no defaults. Zod 4 applies a field's default even
+ * inside .partial(), so a patch that leaves out `featured` or `media` would reset them.
+ */
+function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, field]) => [key, field instanceof z.ZodDefault ? field.unwrap() : field]),
+  );
+  return z.object(shape).partial() as unknown as ReturnType<z.ZodObject<T>['partial']>;
+}
+
 export const projectSchema = z.object({
   id: z.string(),
   title: z.string().min(2),
@@ -26,7 +37,7 @@ export const projectSchema = z.object({
 });
 
 export const projectCreateSchema = projectSchema.omit({ id: true });
-export const projectUpdateSchema = projectCreateSchema.partial();
+export const projectUpdateSchema = patchOf(projectCreateSchema);
 
 export const skillSchema = z.object({
   id: z.string(),
@@ -39,7 +50,7 @@ export const skillSchema = z.object({
 });
 
 export const skillCreateSchema = skillSchema.omit({ id: true });
-export const skillUpdateSchema = skillCreateSchema.partial();
+export const skillUpdateSchema = patchOf(skillCreateSchema);
 
 export const experienceSchema = z.object({
   id: z.string(),
@@ -52,7 +63,7 @@ export const experienceSchema = z.object({
 });
 
 export const experienceCreateSchema = experienceSchema.omit({ id: true });
-export const experienceUpdateSchema = experienceCreateSchema.partial();
+export const experienceUpdateSchema = patchOf(experienceCreateSchema);
 
 export const loginInputSchema = z.object({
   email: z.string().email(),
@@ -109,7 +120,7 @@ export const goalSchema = z.object({
 });
 
 export const goalCreateSchema = goalSchema.omit({ id: true });
-export const goalUpdateSchema = goalCreateSchema.partial();
+export const goalUpdateSchema = patchOf(goalCreateSchema);
 
 export const trophySchema = z.object({
   id: z.string(),
@@ -122,7 +133,7 @@ export const trophySchema = z.object({
 });
 
 export const trophyCreateSchema = trophySchema.omit({ id: true });
-export const trophyUpdateSchema = trophyCreateSchema.partial();
+export const trophyUpdateSchema = patchOf(trophyCreateSchema);
 
 export const postSchema = z.object({
   id: z.string(),
@@ -136,7 +147,7 @@ export const postSchema = z.object({
 export const postCreateSchema = postSchema.omit({ id: true, publishedAt: true }).extend({
   publishedAt: z.string().optional(),
 });
-export const postUpdateSchema = postCreateSchema.partial();
+export const postUpdateSchema = patchOf(postCreateSchema);
 
 export const devlogEntrySchema = z.object({
   id: z.string(),
@@ -220,3 +231,5 @@ export type ApiListResponse<T> = {
 export type ApiItemResponse<T> = {
   data: T;
 };
+export * from './content.js';
+export * from './content.es.js';

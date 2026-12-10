@@ -1,0 +1,30 @@
+// Material colours for the 3D room, derived from the "Dusk Studio" palette
+// (DESIGN.md). Kept separate from CSS because three.js needs raw hex values.
+export const room = {
+  amber: '#FFB55E',
+  amberDeep: '#E08A3C',
+  cobalt: '#4776BF',
+  ice: '#B0FFFE',
+  sand: '#AA9278',
+  sandLight: '#C9B497',
+  slate: '#788BAA',
+  sage: '#78AAA9',
+  sageDeep: '#4F7F7E',
+  umber: '#554C41',
+  umberDeep: '#3B342D',
+  night: '#1B2130',
+  nightSoft: '#262E42',
+  paper: '#F4EEE6',
+  ink: '#2A2520',
+  // walls: dusk-blue paint over sand wainscoting
+  wallPaint: '#3A4560',
+  wallPaintBack: '#34405A',
+  wainscot: '#8C7760',
+  floor: '#9A7B5C',
+  floorSeam: '#6F5641',
+  metal: '#5B6170',
+  screen: '#10202A',
+  plantLeaf: '#5E9C7A',
+  plantLeafDark: '#3F7A5E',
+  terracotta: '#B9774F',
+} as const;

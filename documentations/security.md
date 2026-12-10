@@ -157,7 +157,7 @@ Zod errors *are* returned (422) because they describe the caller's own input and
 | No token revocation list | A stolen token is valid until it expires | Short expiry; rotating `JWT_SECRET` invalidates all tokens |
 | No refresh tokens | Admin re-authenticates hourly | Acceptable for occasional admin use |
 | No outbound timeout on Resend | A hung provider request can occupy a handler | Contact endpoint is rate limited to 5/hour; on the roadmap |
-| Unauthenticated telemetry writes | Visit and dialogue rows can be fabricated | Rate limited; analytics are non-critical, aggregate-only |
+| Unauthenticated telemetry writes | Visit and dialogue rows can be fabricated | Rate limited; analytics are non-critical, aggregate-only, and the frontend only sends them after the visitor opts in |
 
 ---
 
