@@ -96,7 +96,7 @@ Full breakdown — request pipeline, data model, frontend modules, and the reaso
 │   └── shared           # Zod contracts shared by both apps
 ├── documentations       # public documentation
 ├── docs                 # internal notes and runbooks
-├── docker-compose.yml       # local full stack
+├── docker-compose.yml       # local dev stack (hot reload)
 ├── docker-compose.prod.yml  # production (GHCR images)
 └── .github/workflows/deploy.yml
 ```
@@ -168,9 +168,11 @@ Portfolio content (projects, experiences, skills) lives in `packages/shared/src/
 ### Docker (local)
 
 ```bash
-npm run docker:up     # full stack
+docker compose up -d --build   # or: npm run docker:up
 npm run docker:down
 ```
+
+Hot reload: the frontend runs Vite (HMR) on http://localhost:3000 and the backend runs `tsx watch` on :4000, with `src/` bind-mounted. Edits to `packages/shared/src` are rebuilt automatically. Rebuild (`--build`) after changing dependencies. If file changes are not detected (Docker Desktop on macOS/Windows), set `CHOKIDAR_USEPOLLING=true` in `.env`. Production uses `docker-compose.prod.yml`.
 
 ### Routes
 

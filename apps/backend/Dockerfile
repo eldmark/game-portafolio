@@ -73,4 +73,7 @@ USER expressjs
 
 EXPOSE 4000
 
-CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && npm run start --workspace @portfolio/backend"]
+# Migrate, then sync portfolio content (non-destructive upsert, no --prune) so every
+# start, deploy or manual restart, serves the content in packages/shared. A failed sync is
+# logged but does not keep the API down.
+CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && (npm run db:sync-content --workspace @portfolio/backend || echo 'WARNING: content sync failed, starting API anyway') && npm run start --workspace @portfolio/backend"]

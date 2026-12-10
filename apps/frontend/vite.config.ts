@@ -47,5 +47,7 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    // Docker Desktop (mac/win) bind mounts don't emit inotify events: set CHOKIDAR_USEPOLLING=true.
+    watch: process.env.CHOKIDAR_USEPOLLING === 'true' ? { usePolling: true } : undefined,
   },
 });

@@ -36,6 +36,8 @@ push to main
              docker image prune -f
 ```
 
+On every backend start (deploy or manual restart) the container runs `prisma migrate deploy`, then `db:sync-content` (non-destructive upsert of the content in `packages/shared/src/content.ts`, never `--prune`, never `db:seed`), then the API. A failed sync is logged and the API still starts.
+
 Defined in [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml). Every action is pinned to a commit SHA, not a floating tag — a compromised or retagged third-party action would otherwise run with repository credentials.
 
 Both images are tagged `:latest` and `:<commit-sha>`. The SHA tag is what makes a rollback possible (§7).
@@ -144,7 +146,7 @@ npm run docker:up     # build + run the full stack locally
 npm run docker:down
 ```
 
-Uses [`docker-compose.yml`](../docker-compose.yml), which builds from source. This is the one place local and production diverge on purpose: locally, building is fine.
+Uses [`docker-compose.yml`](../docker-compose.yml): dev images (`Dockerfile.dev` in each app) with `src/` bind-mounted, Vite HMR on :3000 and `tsx watch` on :4000. This is the one place local and production diverge on purpose: locally, building is fine.
 
 ---
 
