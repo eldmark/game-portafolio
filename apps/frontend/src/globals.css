@@ -370,17 +370,25 @@ code {
   background: #111318;
 }
 
-.vinyl-player:has(.vinyl-controls button[aria-label="Play music"]) .vinyl-record {
+.vinyl-player.is-paused .vinyl-record {
   animation-play-state: paused;
+}
+
+/* minimized: only the record, which still spins while music plays */
+.vinyl-player.is-minimized {
+  width: auto;
+  grid-template-columns: auto;
+  padding: 6px;
+  border-radius: 50%;
+}
+
+.vinyl-player.is-minimized .vinyl-record {
+  display: grid;
+  width: 52px;
 }
 
 .vinyl-track {
   min-width: 0;
-}
-
-.vinyl-track .eyebrow {
-  margin-bottom: 5px;
-  color: var(--accent-warm);
 }
 
 .vinyl-track h2 {
@@ -668,9 +676,7 @@ code {
   padding: clamp(20px, 4.5vw, 44px);
   border: 2px solid var(--text);
   border-radius: 8px;
-  background:
-    linear-gradient(135deg, rgba(196, 122, 44, 0.08), transparent 34%),
-    var(--bg);
+  background: var(--panel-bg);
   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.34);
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -1317,10 +1323,6 @@ code {
   }
 
   .vinyl-record {
-    display: none;
-  }
-
-  .vinyl-track .eyebrow {
     display: none;
   }
 
@@ -2217,7 +2219,7 @@ code {
   padding: 4px 9px 4px 7px;
   border: 1px solid var(--color-border-default);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--chip-bg);
   color: var(--color-ink);
   font-size: 12.5px;
   line-height: 1.2;
@@ -3039,7 +3041,7 @@ code {
 
 .hall-door-knob {
   position: absolute;
-  top: 52%;
+  top: 44%;
   right: 12%;
   width: 9%;
   aspect-ratio: 1;
@@ -3133,8 +3135,7 @@ code {
   background: var(--bg);
 }
 
-.carousel-arrow,
-.carousel-close {
+.carousel-arrow {
   display: grid;
   place-items: center;
   width: 40px;
@@ -3146,8 +3147,7 @@ code {
   cursor: pointer;
 }
 
-.carousel-arrow:hover,
-.carousel-close:hover {
+.carousel-arrow:hover {
   border-color: var(--color-amber);
   color: var(--color-amber-ink);
 }
@@ -3171,4 +3171,214 @@ code {
 .project-board-panel:has(.project-carousel) .theme-panel-head,
 .project-board-panel:has(.project-carousel) .data-notice {
   display: none;
+}
+
+/* ── Panel typography and surfaces ────────────────────────────────────────
+   One serif for titles, one sans for everything else; labels are sentence case.
+   Panels sit on near-white so the warm paper tone marks what you can touch. */
+:root {
+  --panel-bg: #fdfbf8;
+  --chip-bg: var(--color-paper);
+}
+
+.overlay-panel {
+  --font-mono: var(--font-body);
+}
+
+.overlay-panel .terminal-window {
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+.overlay-panel .card-kicker,
+.overlay-panel .eyebrow,
+.overlay-panel .card-toggle,
+.overlay-panel .project-card h4,
+.overlay-panel .theme-skills dt,
+.overlay-panel .theme-skills-toggle > summary,
+.overlay-panel .chip-list span {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.overlay-panel .card-toggle {
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--chip-bg);
+}
+
+.overlay-panel .chip-list span {
+  font-size: 12.5px;
+  word-break: normal;
+  background: var(--chip-bg);
+}
+
+.overlay-panel .theme-skills dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.overlay-panel .theme-skills-toggle > summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ── Project card: 8px spacing scale, kicker → title → summary → stack ── */
+.board-project-card .project-card-body {
+  gap: 16px;
+}
+
+.project-card-head {
+  display: grid;
+  gap: 8px;
+}
+
+.project-kicker {
+  margin: 0;
+  color: var(--color-amber-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.project-card-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1.6vw, 24px);
+  line-height: 1.2;
+}
+
+.project-card-summary {
+  margin: 0;
+  max-width: 68ch;
+  line-height: 1.55;
+}
+
+.project-detail {
+  display: grid;
+  gap: 24px;
+  max-width: 68ch;
+}
+
+.project-detail section {
+  display: grid;
+  gap: 8px;
+}
+
+.project-detail h4 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.project-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.project-points li::marker {
+  color: var(--color-amber);
+}
+
+/* ── Reading one project: the panel takes the whole screen ── */
+.overlay-backdrop:has(.project-carousel) {
+  padding: 0;
+}
+
+.project-board-panel:has(.project-carousel) {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0 clamp(16px, 3vw, 48px) clamp(16px, 3vw, 48px);
+  border: 0;
+  border-radius: 0;
+}
+
+.project-board-panel:has(.project-carousel) > .overlay-header {
+  display: none;
+}
+
+.project-carousel .project-carousel-bar {
+  top: 0;
+  padding: 16px 0;
+  background: var(--panel-bg);
+}
+
+.project-carousel .board-project-card.is-expanded {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.project-carousel .board-project-card.is-expanded::before {
+  display: none;
+}
+
+@media (min-width: 980px) {
+  .project-carousel .board-project-card.is-expanded {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 48px);
+  }
+
+  .project-carousel .board-project-card.is-expanded > .project-media {
+    position: sticky;
+    top: 80px;
+  }
+
+  .project-carousel .board-project-card.is-expanded .project-card-body {
+    padding: 0;
+  }
+}
+
+/* admin: pick the trophy's shape on the shelf */
+.trophy-shape-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.trophy-shape-picker legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trophy-shape-picker [role='radiogroup'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trophy-shape-picker label {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 84px;
+  padding: 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.trophy-shape-picker label.is-selected {
+  border-color: var(--color-amber);
+  box-shadow: 0 0 0 2px rgba(255, 181, 94, 0.35);
+}
+
+.trophy-shape-picker input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trophy-shape-picker label:has(input:focus-visible) {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
 }

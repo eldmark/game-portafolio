@@ -532,35 +532,52 @@ function ProjectMediaViewer({ project }: { project: Project }) {
   );
 }
 
+/** Splits a paragraph into sentences so long explanations read as bullet points. */
+function toPoints(text: string) {
+  return text.split(/(?<=[.;])\s+(?=[A-Z])/).map((point) => point.replace(/[.;]$/, '')).filter(Boolean);
+}
+
 function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Project; expanded?: boolean; onOpen?: () => void }) {
   const extras = projectExtras.get(project.slug);
+  const kicker = [extras?.year, extras?.highlight].filter(Boolean).join(' · ');
 
   return (
     <article className={`project-card board-project-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}>
       {expanded ? <ProjectMediaViewer project={project} /> : <ProjectCover project={project} />}
       <div className="project-card-body">
-        <p className="card-kicker">
-          {extras?.year ?? ''}
-          {extras?.highlight ? ` · ${extras.highlight}` : ''}
-        </p>
-        <h3>{project.title}</h3>
+        <header className="project-card-head">
+          {kicker ? <p className="project-kicker">{kicker}</p> : null}
+          <h3>{project.title}</h3>
+        </header>
         <p className="project-card-summary">{project.description}</p>
         <TechChips items={project.stack} label={`${project.title} stack`} limit={expanded ? undefined : 5} />
         {expanded ? (
-          <>
-            <section className="project-card-section">
-              <h4>Architecture</h4>
-              <p>{project.architecture}</p>
+          <div className="project-detail">
+            <section>
+              <h4>How it works</h4>
+              <ul className="project-points">
+                {toPoints(project.architecture).map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </section>
-            <section className="project-card-section">
-              <h4>Features</h4>
-              <ChipList items={project.challenges} label={`${project.title} features`} />
+            <section>
+              <h4>Highlights</h4>
+              <ul className="project-points">
+                {project.challenges.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </section>
-            <section className="project-card-section">
+            <section>
               <h4>Why this stack</h4>
-              <p>{project.stackReasoning}</p>
+              <ul className="project-points">
+                {toPoints(project.stackReasoning).map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </section>
-          </>
+          </div>
         ) : null}
         <div className="project-card-cta-row">
           {onOpen ? (
@@ -642,14 +659,14 @@ function ProjectBoard({ projects }: { projects: Project[] }) {
           </button>
           <button
             aria-label="Back to all projects"
-            className="carousel-close"
+            className="icon-button carousel-close"
             onClick={() => {
               setReturnTo(current.slug);
               setOpen(null);
             }}
             type="button"
           >
-            <X size={18} />
+            <X size={24} />
           </button>
         </div>
         <AnimatePresence custom={direction} initial={false} mode="wait">
@@ -1094,7 +1111,7 @@ const projectsBySlug = new Map(portfolioProjects.map((project) => [project.slug,
 
 function TrophyStory({ trophy }: { trophy: TrophyItem }) {
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
-  const style = trophyStyle(trophy.category);
+  const style = trophyStyle(trophy.category, trophy.icon);
   const projects = (trophyProjects.get(trophy.title) ?? []).map((slug) => projectsBySlug.get(slug)).filter((project) => project !== undefined);
 
   return (
@@ -1112,7 +1129,7 @@ function TrophyStory({ trophy }: { trophy: TrophyItem }) {
         <X size={18} />
       </button>
       <header>
-        <TrophyBadge category={trophy.category} size={60} />
+        <TrophyBadge category={trophy.category} shape={trophy.icon} size={60} />
         <div>
           <p className="trophy-row-meta">
             {style.label} · {formatTimelineDate(trophy.dateEarned)}
