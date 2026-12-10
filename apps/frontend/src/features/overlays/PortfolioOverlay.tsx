@@ -2,8 +2,8 @@
 
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, m, type MotionStyle } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion, type MotionStyle } from 'framer-motion';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Mail, Pause, Play, Target, Trophy, X } from 'lucide-react';
 import { portfolioProjects, portfolioThemes, portfolioTrophies, type Experience, type Project, type RoomTheme, type Skill, type Trophy as TrophyItem } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
 import { aboutProfile } from '@/lib/portfolio-fallback';
@@ -14,8 +14,10 @@ import { READING_FIT, skillBooks, type SkillBook } from '@/lib/bookshelf';
 import { TrophyBadge, trophyStyle } from '@/lib/trophy-style';
 import { getFocusView } from '@/features/room/focus';
 import { VolumeMixer } from '@/components/VolumeMixer';
-import { usePortfolioStore, type OverlayType, type RoomId } from '@/lib/store';
+import { originFromElement, usePortfolioStore, type OriginRect, type OverlayType, type RoomId } from '@/lib/store';
 import { LangSwitch } from '@/components/LangSwitch';
+import { useCharacterStore } from '@/lib/character-store';
+import { musicTracks, normalizeTrackIndex } from '@/features/room/music-tracks';
 import { i18n, useTranslation } from '@/i18n';
 import { useLocalized } from '@/i18n/useLocalized';
 
@@ -82,18 +84,9 @@ function DataNotice({
     return <p className="data-notice">{t('data.loading')}</p>;
   }
 
-  if (error) {
-    return (
-      <p className="data-notice data-notice-error">
-        {t('data.error', { error })}
-      </p>
-    );
-  }
-
-  if (usingFallback) {
-    return <p className="data-notice">{t('data.fallback')}</p>;
-  }
-
+  // the bundled content is complete, so a missing API is not the visitor's problem
+  if (error && import.meta.env.DEV) console.warn(`[portfolio] API unavailable (${error}); showing bundled content`);
+  void usingFallback;
   return null;
 }
 
@@ -120,34 +113,6 @@ function shortenText(value: string, maxLength: number) {
   if (value.length <= maxLength) return value;
 
   return `${value.slice(0, maxLength - 1).trimEnd()}…`;
-}
-
-function ProjectPreview({ project, label }: { project: Project; label?: string }) {
-  const { t } = useTranslation();
-  const mediaUrl = project.gifDemo ?? project.thumbnail ?? project.media[0]?.url;
-  const mediaLabel =
-    label ??
-    (project.gifDemo ? t('project.gifDemo') : project.featured ? t('project.featured') : t('project.media'));
-
-  const isVideo = mediaUrl?.match(/\.(mp4|webm|ogg)$/i);
-
-  return (
-    <div className={`project-thumb ${mediaUrl ? 'project-thumb-media' : ''}`}>
-      {mediaUrl ? (
-        isVideo ? (
-          <video autoPlay loop muted playsInline className="project-thumb-video" src={mediaUrl} />
-        ) : (
-          <div
-            className="project-thumb-bg"
-            style={{
-              backgroundImage: `linear-gradient(rgba(17, 19, 24, 0.08), rgba(17, 19, 24, 0.78)), url("${mediaUrl}")`,
-            }}
-          />
-        )
-      ) : null}
-      <span className="project-thumb-label">{mediaLabel}</span>
-    </div>
-  );
 }
 
 function SkillCard({ skill }: { skill: Skill }) {
@@ -360,83 +325,6 @@ function SkillsGrid({ skills }: { skills: Skill[] }) {
   );
 }
 
-function ProjectCard({ project }: { project: Project }) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  const visibleStack = expanded ? project.stack : project.stack.slice(0, 4);
-  const hiddenStackCount = project.stack.length - visibleStack.length;
-  const contentId = `project-card-${project.id}`;
-
-  return (
-    <article
-      className={`project-card poster-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}
-    >
-      <ProjectPreview label={t('project.featuredHighlight')} project={project} />
-      <div className="project-card-body" id={contentId}>
-        <div className="card-heading">
-          <div>
-            <p className="card-kicker">{t('project.featuredCase')}</p>
-            <h3>{project.title}</h3>
-          </div>
-          <span>{project.stack[0] ?? t('project.fullStack')}</span>
-        </div>
-        <p className="project-card-summary">{shortenText(project.description, 140)}</p>
-        {!expanded ? (
-          <p className="card-more-hint">{t('project.clickMore')}</p>
-        ) : null}
-        {expanded ? (
-          <>
-            <section className="project-card-section">
-              <h4>{t('project.architecture')}</h4>
-              <p>{project.architecture}</p>
-            </section>
-            <section className="project-card-section">
-              <h4>{t('project.challenges')}</h4>
-              <ChipList items={project.challenges} label={t('project.challengesLabel', { title: project.title })} />
-            </section>
-            <section className="project-card-section">
-              <h4>{t('project.stackReasoning')}</h4>
-              <p>{project.stackReasoning}</p>
-            </section>
-          </>
-        ) : null}
-        <TechChips items={visibleStack} label={t('project.stackLabel', { title: project.title })} />
-        {!expanded && hiddenStackCount > 0 ? (
-          <p className="card-more-hint">{t('project.moreTech', { count: hiddenStackCount })}</p>
-        ) : null}
-        <div className="project-card-cta-row">
-          <button
-            aria-controls={contentId}
-            aria-expanded={expanded}
-            className="card-toggle"
-            onClick={() => setExpanded((current) => !current)}
-            type="button"
-          >
-            {expanded ? t('project.showLess') : t('project.knowMore')}
-          </button>
-          {project.githubUrl ? (
-            <a
-              className="card-toggle card-toggle-link"
-              href={project.githubUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <Github size={16} /> {t('project.github')}
-            </a>
-          ) : null}
-        </div>
-        {expanded && project.liveUrl ? (
-          <div className="link-row project-card-actions">
-            <a href={project.liveUrl} rel="noreferrer" target="_blank">
-              <ExternalLink size={16} /> {t('project.live')}
-            </a>
-          </div>
-        ) : null}
-      </div>
-    </article>
-  );
-}
-
 const projectExtras = new Map(portfolioProjects.map((project) => [project.slug, project]));
 const themeAccent = new Map(portfolioThemes.map((theme) => [theme.id, theme.accent]));
 
@@ -549,7 +437,7 @@ function toPoints(text: string) {
   return text.split(/(?<=[.;])\s+(?=\p{Lu})/u).map((point) => point.replace(/[.;]$/, '')).filter(Boolean);
 }
 
-function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Project; expanded?: boolean; onOpen?: () => void }) {
+function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Project; expanded?: boolean; onOpen?: (card: HTMLElement | null) => void }) {
   const { t } = useTranslation();
   const extras = useLocalized().extra(project.slug);
   const kicker = [extras?.year, extras?.highlight].filter(Boolean).join(' · ');
@@ -594,8 +482,8 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
         ) : null}
         <div className="project-card-cta-row">
           {onOpen ? (
-            <button className="card-toggle" onClick={onOpen} type="button">
-              {t('project.knowMore')}
+            <button className="card-toggle" onClick={(event) => onOpen(event.currentTarget.closest('article'))} type="button">
+              {t('project.knowMore')} <ArrowRight aria-hidden="true" className="card-toggle-arrow" size={16} />
             </button>
           ) : null}
           {project.githubUrl ? (
@@ -614,106 +502,16 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
   );
 }
 
-/**
- * Projects as a grid; "Know more" turns the board into a carousel of full project pages
- * (arrows, keyboard or swipe), and the X goes back to the grid at the same project.
- */
+/** Projects as a grid; "Know more" opens the full project page, grown out of the card. */
 function ProjectBoard({ projects }: { projects: Project[] }) {
-  const { t } = useTranslation();
-  // a project picked on a 3D prop (store.openProject) opens straight on its carousel page
-  const [open, setOpen] = useState<number | null>(() => {
-    const slug = usePortfolioStore.getState().focusedItem;
-    const index = projects.findIndex((project) => project.slug === slug);
-    return index >= 0 ? index : null;
-  });
-  const [direction, setDirection] = useState(1);
-  const [returnTo, setReturnTo] = useState<string | null>(null);
-  const count = projects.length;
-
-  const go = (step: number) => {
-    setDirection(step);
-    setOpen((current) => (current === null ? current : (current + step + count) % count));
-  };
-
-  useEffect(() => {
-    if (open === null) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') go(1);
-      if (event.key === 'ArrowLeft') go(-1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // go only reads count and stable setters, so re-binding when the carousel opens is enough
-  }, [open === null, count]);
-
-  // back in the grid, bring the card you were reading into view
-  useEffect(() => {
-    if (open !== null || !returnTo) return;
-    document.querySelector(`[data-project="${CSS.escape(returnTo)}"]`)?.scrollIntoView({ block: 'center' });
-  }, [open, returnTo]);
-
-  const current = open === null ? null : projects[open];
-  if (current) {
-    return (
-      <section
-        aria-label={t('project.details')}
-        aria-roledescription="carousel"
-        className="project-carousel"
-        ref={(node) => node?.closest('.overlay-panel')?.scrollTo({ top: 0 })}
-      >
-        <div className="project-carousel-bar">
-          <button aria-label={t('project.previous')} className="carousel-arrow" onClick={() => go(-1)} type="button">
-            <ChevronLeft size={20} />
-          </button>
-          <span aria-live="polite" className="carousel-count">
-            {open! + 1} / {count}
-          </span>
-          <button aria-label={t('project.next')} className="carousel-arrow" onClick={() => go(1)} type="button">
-            <ChevronRight size={20} />
-          </button>
-          <button
-            aria-label={t('project.backToAll')}
-            className="icon-button carousel-close"
-            onClick={() => {
-              setReturnTo(current.slug);
-              setOpen(null);
-            }}
-            type="button"
-          >
-            <X size={24} />
-          </button>
-        </div>
-        <AnimatePresence custom={direction} initial={false} mode="wait">
-          <m.div
-            animate={{ opacity: 1, x: 0 }}
-            custom={direction}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.2}
-            exit={{ opacity: 0, x: -40 * direction }}
-            initial={{ opacity: 0, x: 40 * direction }}
-            key={current.slug}
-            onDragEnd={(_, info) => {
-              if (Math.abs(info.offset.x) > 80) go(info.offset.x < 0 ? 1 : -1);
-            }}
-            transition={{ duration: 0.22 }}
-          >
-            <ProjectBoardCard expanded project={current} />
-          </m.div>
-        </AnimatePresence>
-      </section>
-    );
-  }
-
+  const openProject = usePortfolioStore((state) => state.openProject);
+  const slugs = projects.map((project) => project.slug);
   return (
     <div className="project-grid project-board-grid">
-      {projects.map((project, index) => (
+      {projects.map((project) => (
         <div data-project={project.slug} key={project.id}>
           <ProjectBoardCard
-            onOpen={() => {
-              setDirection(1);
-              setOpen(index);
-            }}
+            onOpen={(card) => openProject(project.slug, slugs, originFromElement(card))}
             project={project}
           />
         </div>
@@ -722,12 +520,128 @@ function ProjectBoard({ projects }: { projects: Project[] }) {
   );
 }
 
+/**
+ * A project full screen, over whatever opened it (a board, a 3D close-up). It grows out of
+ * the card or point it came from (a container transform), walks its list with arrows, keys or
+ * a swipe, and shrinks back to where it came from on close.
+ */
+function ProjectPage({ projects }: { projects: Project[] }) {
+  const { t } = useTranslation();
+  const opened = usePortfolioStore((state) => state.openedProject);
+  const setOpenedSlug = usePortfolioStore((state) => state.setOpenedSlug);
+  const closeProject = usePortfolioStore((state) => state.closeProject);
+  const [direction, setDirection] = useState(1);
+  const reduceMotion = useReducedMotion();
+  const list = useMemo(
+    () => (opened ? opened.list.map((slug) => projects.find((project) => project.slug === slug)).filter((project): project is Project => Boolean(project)) : []),
+    [opened, projects],
+  );
+  const index = opened ? list.findIndex((project) => project.slug === opened.slug) : -1;
+  const current = index >= 0 ? list[index] : null;
+  const count = list.length;
+
+  const go = (step: number) => {
+    if (count < 2 || index < 0) return;
+    setDirection(step);
+    setOpenedSlug(list[(index + step + count) % count]!.slug);
+  };
+
+  useEffect(() => {
+    if (!current) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') go(1);
+      if (event.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // container transform: the page's clip starts as the origin rectangle and opens to the viewport
+  const clipFrom = (origin: OriginRect | null) => {
+    if (!origin || typeof window === 'undefined') return 'inset(8% 8% 8% 8% round 24px)';
+    const right = Math.max(0, window.innerWidth - origin.x - origin.width);
+    const bottom = Math.max(0, window.innerHeight - origin.y - origin.height);
+    return `inset(${Math.max(0, origin.y)}px ${right}px ${bottom}px ${Math.max(0, origin.x)}px round 16px)`;
+  };
+  const origin = opened?.origin ?? null;
+
+  return (
+    <AnimatePresence>
+      {current ? (
+        <m.section
+          animate={reduceMotion ? { opacity: 1 } : { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }}
+          aria-label={current.title}
+          aria-modal="true"
+          className="project-page"
+          exit={reduceMotion ? { opacity: 0 } : { clipPath: clipFrom(origin), opacity: 0 }}
+          initial={reduceMotion ? { opacity: 0 } : { clipPath: clipFrom(origin), opacity: 0.6 }}
+          key="project-page"
+          role="dialog"
+          transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
+        >
+          <div className="project-carousel-bar">
+            {count > 1 ? (
+              <>
+                <button aria-label={t('project.previous')} className="carousel-arrow" onClick={() => go(-1)} type="button">
+                  <ChevronLeft size={20} />
+                </button>
+                <span aria-live="polite" className="carousel-count">
+                  {index + 1} / {count}
+                </span>
+                <button aria-label={t('project.next')} className="carousel-arrow" onClick={() => go(1)} type="button">
+                  <ChevronRight size={20} />
+                </button>
+              </>
+            ) : null}
+            <button aria-label={t('project.backToAll')} className="icon-button carousel-close" onClick={closeProject} type="button">
+              <X size={24} />
+            </button>
+          </div>
+          <AnimatePresence custom={direction} initial={false} mode="wait">
+            <m.div
+              animate={{ opacity: 1, x: 0 }}
+              className="project-page-body"
+              drag={count > 1 ? 'x' : false}
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.2}
+              exit={{ opacity: 0, x: reduceMotion ? 0 : -32 * direction }}
+              initial={{ opacity: 0, x: reduceMotion ? 0 : 32 * direction }}
+              key={current.slug}
+              onDragEnd={(_, info) => {
+                if (Math.abs(info.offset.x) > 80) go(info.offset.x < 0 ? 1 : -1);
+              }}
+              transition={{ duration: 0.24, ease: [0.2, 0, 0, 1], delay: 0.06 }}
+            >
+              <ProjectBoardCard expanded project={current} />
+            </m.div>
+          </AnimatePresence>
+        </m.section>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+/** Every project, filterable by CV (the nav's Projects button). */
 function ProjectsOverlay(props: PortfolioOverlayProps) {
   const { t } = useTranslation();
+  const localized = useLocalized();
+  const [filter, setFilter] = useState<RoomTheme | 'all'>('all');
+  const projects = filter === 'all' ? props.projects : projectsForTheme(props.projects, filter);
+  const options: { id: RoomTheme | 'all'; label: string }[] = [
+    { id: 'all', label: t('project.filterAll') },
+    ...portfolioThemes.map((theme) => ({ id: theme.id, label: localized.shortTitle(localized.theme(theme).title) })),
+  ];
   return (
-    <OverlayShell className="project-board-panel" title={t('panel.projectBoard')} wide>
+    <OverlayShell className="project-board-panel" title={t('panel.allProjects')} wide>
+      <div aria-label={t('project.filterLabel')} className="project-filter" role="group">
+        {options.map((option) => (
+          <button aria-pressed={filter === option.id} key={option.id} onClick={() => setFilter(option.id)} type="button">
+            {option.label}
+          </button>
+        ))}
+      </div>
       <DataNotice {...props} />
-      <ProjectBoard projects={props.projects} />
+      <ProjectBoard projects={projects} />
     </OverlayShell>
   );
 }
@@ -949,7 +863,7 @@ function OpenBookPages({ book }: { book: SkillBook }) {
         </span>
         <p>{book.reasoning}</p>
       </div>
-      <ul className={`book-page book-page-right ${book.techs.length > 9 ? 'is-two-columns' : ''}`.trim()}>
+      <ul className="book-page book-page-right" style={{ '--rows': Math.max(book.techs.length, 8) } as CSSProperties}>
         {book.techs.map((tech) => (
           <li key={tech}>
             {getTechIcon(tech) ? <TechIcon name={tech} size={18} /> : <span aria-hidden="true" className="book-bullet" />}
@@ -991,17 +905,20 @@ function BookshelfOverlay() {
   );
 }
 
+/** The room's cork board and highlights wall: only the featured projects. */
+/** A themed room's centerpiece seen up close: its projects are clickable in the scene. */
+function CenterpieceOverlay() {
+  const { t } = useTranslation();
+  const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
+  return <CloseUpBar hint={t('closeup.centerpieceHint')} title={t(`world.centerpiece.${currentRoomId}`)} />;
+}
+
 function PostersOverlay({ projects }: { projects: Project[] }) {
   const { t } = useTranslation();
   const featured = useMemo(() => projects.filter((project) => project.featured), [projects]);
-
   return (
-    <OverlayShell title={t('panel.posters')} wide>
-      <div className="project-grid">
-        {featured.map((project) => (
-          <ProjectCard key={project.id} project={project} />
-        ))}
-      </div>
+    <OverlayShell className="project-board-panel" title={t('panel.posters')} wide>
+      <ProjectBoard projects={featured} />
     </OverlayShell>
   );
 }
@@ -1054,27 +971,69 @@ function RecruiterOverlay(props: PortfolioOverlayProps) {
   );
 }
 
+/** The one place for preferences: your name tag, the language and the music. */
 function SettingsOverlay() {
+  const { t } = useTranslation();
   const muted = usePortfolioStore((state) => state.muted);
   const setMuted = usePortfolioStore((state) => state.setMuted);
-  const { t } = useTranslation();
+  const currentTrackIndex = usePortfolioStore((state) => state.currentTrackIndex);
+  const setCurrentTrackIndex = usePortfolioStore((state) => state.setCurrentTrackIndex);
+  const name = useCharacterStore((state) => state.name);
+  const setName = useCharacterStore((state) => state.setName);
+  const [draft, setDraft] = useState(name);
+  const trackIndex = normalizeTrackIndex(currentTrackIndex);
 
   return (
-    <OverlayShell title={t('panel.settings')}>
-      <div className="setting-row">
-        <span>{t('settings.language')}</span>
+    <OverlayShell className="settings-panel" title={t('panel.settings')}>
+      <form
+        className="settings-section"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setName(draft.trim() || t('nameTag.visitor'));
+        }}
+      >
+        <label htmlFor="settings-name">{t('settings.name')}</label>
+        <div className="settings-name-row">
+          <input id="settings-name" maxLength={20} onChange={(event) => setDraft(event.target.value)} value={draft} />
+          <button className="card-toggle" disabled={draft.trim() === name} type="submit">
+            {t('settings.save')}
+          </button>
+        </div>
+      </form>
+      <div className="settings-section">
+        <span className="settings-label">{t('settings.language')}</span>
         <LangSwitch />
       </div>
-      <label className="setting-row">
-        <span>{t('settings.muted')}</span>
-        <input
-          checked={muted}
-          onChange={(event) => setMuted(event.target.checked)}
-          type="checkbox"
-        />
-      </label>
-      <p className="muted">{t('settings.playlist')}</p>
-      <VolumeMixer />
+      <div className="settings-section">
+        <span className="settings-label">{t('settings.music')}</span>
+        <ul className="settings-tracks">
+          {musicTracks.map((track, index) => {
+            const playing = index === trackIndex && !muted;
+            return (
+              <li key={track.title}>
+                <button
+                  aria-pressed={playing}
+                  className={index === trackIndex ? 'is-current' : ''}
+                  onClick={() => {
+                    if (index === trackIndex) setMuted(!muted);
+                    else {
+                      setCurrentTrackIndex(index);
+                      setMuted(false);
+                    }
+                  }}
+                  type="button"
+                >
+                  {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
+                  <span>
+                    <strong>{track.title}</strong> {track.artist}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <VolumeMixer />
+      </div>
     </OverlayShell>
   );
 }
@@ -1323,6 +1282,7 @@ export function PortfolioOverlay(rawProps: PortfolioOverlayProps) {
     devlog: <DevlogOverlay />,
     rooms: <RoomsOverlay projects={props.projects} />,
     theme: <ThemeOverlay {...props} />,
+    centerpiece: <CenterpieceOverlay />,
     switch: (
       <Suspense fallback={<OverlayShell title={t('panel.battle')} wide><p>{t('panel.battleLoading')}</p></OverlayShell>}>
         <PokemonOverlay />
@@ -1333,13 +1293,16 @@ export function PortfolioOverlay(rawProps: PortfolioOverlayProps) {
   const closeUp = Boolean(getFocusView(activeOverlay, currentRoomId));
 
   return (
-    <AnimatePresence>
-      {activeOverlay ? (
-        // keyed per panel, so a panel that is leaving finishes its own exit animation
-        <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()} key={activeOverlay}>
-          {overlayMap[activeOverlay]}
-        </div>
-      ) : null}
-    </AnimatePresence>
+    <>
+      <AnimatePresence>
+        {activeOverlay ? (
+          // keyed per panel, so a panel that is leaving finishes its own exit animation
+          <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()} key={activeOverlay}>
+            {overlayMap[activeOverlay]}
+          </div>
+        ) : null}
+      </AnimatePresence>
+      <ProjectPage projects={props.projects} />
+    </>
   );
 }

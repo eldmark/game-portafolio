@@ -17,14 +17,12 @@ import {
   SkipForward,
   UserRound,
   Minimize2,
-  SlidersHorizontal,
-  Volume2,
-  VolumeX,
+  Pause,
+  Play,
 } from 'lucide-react';
 import { useCharacterStore } from '@/lib/character-store';
 import { useTranslation } from '@/i18n';
 import { useLocalized } from '@/i18n/useLocalized';
-import { LangSwitch } from '@/components/LangSwitch';
 import { logDialogue, trackVisit, endVisit } from '@/lib/api';
 import { getAnalyticsSessionId, getConsent, setConsent } from '@/lib/consent';
 import { LegalCard, LegalText } from '@/features/legal/Legal';
@@ -35,7 +33,6 @@ import { getNearestObject, type RoomObject } from './room-objects';
 import { rooms, type DoorObject } from './rooms';
 import { VirtualJoystick } from './VirtualJoystick';
 import { getFocusView } from './focus';
-import { VolumeMixer } from '@/components/VolumeMixer';
 import { shouldPlayIntro } from '@/features/intro/intro-gate';
 import { getMusicTrack, musicTracks, normalizeTrackIndex } from './music-tracks';
 
@@ -65,12 +62,10 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   const { t } = useTranslation();
   const trackIndex = normalizeTrackIndex(currentTrackIndex);
   const track = getMusicTrack(trackIndex);
-  const [mixerOpen, setMixerOpen] = useState(false);
   const [minimized, setMinimized] = useState(() => variant === 'floating' && localStorage.getItem(PLAYER_MIN_KEY) === '1');
 
   function minimize(next: boolean) {
     setMinimized(next);
-    setMixerOpen(false);
     localStorage.setItem(PLAYER_MIN_KEY, next ? '1' : '0');
   }
 
@@ -95,7 +90,7 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
   return (
     <aside className={`vinyl-player vinyl-player-${variant} ${muted ? 'is-paused' : ''}`.trim()} aria-label={t('player.label')}>
       <button
-        aria-label={muted ? t('player.play') : t('player.mute')}
+        aria-label={muted ? t('player.play') : t('player.pause')}
         className="vinyl-record"
         onClick={() => setMuted(!muted)}
         type="button"
@@ -110,20 +105,11 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
         <button aria-label={t('player.previous')} onClick={() => changeTrack(-1)} type="button">
           <SkipBack size={17} />
         </button>
-        <button aria-label={muted ? t('player.play') : t('player.mute')} onClick={() => setMuted(!muted)} type="button">
-          {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+        <button aria-label={muted ? t('player.play') : t('player.pause')} onClick={() => setMuted(!muted)} type="button">
+          {muted ? <Play size={17} /> : <Pause size={17} />}
         </button>
         <button aria-label={t('player.next')} onClick={() => changeTrack(1)} type="button">
           <SkipForward size={17} />
-        </button>
-        <button
-          aria-expanded={mixerOpen}
-          aria-label={t('player.volumeLevels')}
-          className={mixerOpen ? 'is-active' : ''}
-          onClick={() => setMixerOpen((open) => !open)}
-          type="button"
-        >
-          <SlidersHorizontal size={16} />
         </button>
         {variant === 'floating' ? (
           <button aria-label={t('player.minimize')} onClick={() => minimize(true)} type="button">
@@ -131,7 +117,6 @@ function VinylMusicPlayer({ variant = 'floating' }: { variant?: 'entry' | 'float
           </button>
         ) : null}
       </div>
-      {mixerOpen ? <VolumeMixer className="vinyl-mixer" /> : null}
     </aside>
   );
 }
@@ -202,7 +187,6 @@ function EntryScreen() {
   return (
     <>
       <section className={`entry-screen ${termsAccepted ? '' : 'is-locked'}`} aria-label={t('entry.menuLabel')}>
-        <LangSwitch className="entry-lang" />
         <div className="entry-hero">
           <div className="entry-copy">
             <h1>{t('entry.title', { name: aboutProfile.name })}</h1>
@@ -298,8 +282,6 @@ function EntryScreen() {
 function RecruiterNav() {
   const setOverlay = usePortfolioStore((state) => state.setOverlay);
   const { t } = useTranslation();
-  const muted = usePortfolioStore((state) => state.muted);
-  const setMuted = usePortfolioStore((state) => state.setMuted);
 
   return (
     <nav className="recruiter-nav" aria-label={t('nav.label')}>
@@ -322,9 +304,8 @@ function RecruiterNav() {
       <Link to="/recruiter">
         <Briefcase size={15} /> {t('nav.fullPage')}
       </Link>
-      <LangSwitch variant="hud" />
-      <button aria-label={t('nav.toggleAudio')} onClick={() => setMuted(!muted)} type="button">
-        {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+      <button onClick={() => setOverlay('settings')} type="button">
+        <Settings size={15} /> {t('nav.settings')}
       </button>
     </nav>
   );
@@ -523,7 +504,10 @@ export default function RoomExperience() {
       if (isTypingTarget(event.target)) return;
 
       if (event.key === 'Escape') {
-        setOverlay(null);
+        // a project page closes first, back to the panel or close-up under it
+        const { openedProject, closeProject } = usePortfolioStore.getState();
+        if (openedProject) closeProject();
+        else setOverlay(null);
       }
 
       const normalizedKey = event.key?.toLowerCase?.();
