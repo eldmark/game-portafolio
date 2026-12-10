@@ -55,10 +55,10 @@ const mainBounds: Collider = {
 // One room per CV version, all on the same floor plan: door on the left wall, project wall on
 // the back wall, the theme's centerpiece on the right (props/ThemeRoomProps.tsx).
 const themeLook: Record<RoomTheme, { wall: string; floor: string; centerpiece: string }> = {
-  backend: { wall: '#3A5280', floor: '#8A765F', centerpiece: 'Server rack' },
-  fullstack: { wall: '#5A4A44', floor: '#9A7B5C', centerpiece: 'Studio desk' },
-  systems: { wall: '#4A443D', floor: '#8C765E', centerpiece: 'Workbench' },
-  ai: { wall: '#355A5B', floor: '#8E7A64', centerpiece: 'Neural sculpture' },
+  backend: { wall: '#3A5280', floor: '#8A765F', centerpiece: 'NAS' },
+  fullstack: { wall: '#5A4A44', floor: '#9A7B5C', centerpiece: 'Linux desktop' },
+  systems: { wall: '#4A443D', floor: '#8C765E', centerpiece: 'Game console' },
+  ai: { wall: '#355A5B', floor: '#8E7A64', centerpiece: 'Neural network' },
   data: { wall: '#424C68', floor: '#8A7864', centerpiece: 'Dashboard' },
 };
 
