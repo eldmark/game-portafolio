@@ -55,7 +55,7 @@ export const en = {
   mixer: { label: 'Volume', music: 'Music', effects: 'Effects', ambience: 'Ambience' },
   nav: {
     label: 'Recruiter shortcuts',
-    brand: 'Recruiter Mode',
+    brand: 'Marco’s Room',
     about: 'About',
     projects: 'Projects',
     skills: 'Skills',

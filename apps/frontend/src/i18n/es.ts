@@ -55,7 +55,7 @@ export const es: Messages = {
   mixer: { label: 'Volumen', music: 'Música', effects: 'Efectos', ambience: 'Ambiente' },
   nav: {
     label: 'Atajos para reclutadores',
-    brand: 'Modo reclutador',
+    brand: 'El cuarto de Marco',
     about: 'Acerca de',
     projects: 'Proyectos',
     skills: 'Habilidades',
