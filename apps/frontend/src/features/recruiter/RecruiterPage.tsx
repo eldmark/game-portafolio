@@ -11,6 +11,7 @@ import { TrophyBadge } from '@/lib/trophy-style';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { usePortfolioData } from '@/lib/usePortfolioData';
 import { LangSwitch } from '@/components/LangSwitch';
+import { LegalFooter } from '@/features/legal/Legal';
 import { i18n, useTranslation } from '@/i18n';
 import { useLocalized } from '@/i18n/useLocalized';
 import './recruiter.css';
@@ -449,9 +450,39 @@ export default function RecruiterPage() {
         </section>
       </main>
 
-      <footer className="rp-footer rp-mono">
-        <span>© {new Date().getFullYear()} Marco Díaz</span>
-        <Link to="/">{t('recruiterPage.walk')}</Link>
+      <footer className="rp-footer">
+        <div className="rp-footer-top">
+          <div className="rp-footer-id">
+            <p className="rp-footer-name">Marco Díaz</p>
+            <p>{localized.about.role}</p>
+            <p className="rp-actions">
+              <a aria-label="Email" className="rp-icon-link" href={`mailto:${aboutProfile.email}`}>
+                <Mail size={18} aria-hidden="true" />
+              </a>
+              <a aria-label="LinkedIn" className="rp-icon-link" href={aboutProfile.linkedin} rel="noreferrer" target="_blank">
+                <Linkedin size={18} aria-hidden="true" />
+              </a>
+              <a aria-label="GitHub" className="rp-icon-link" href={aboutProfile.github} rel="noreferrer" target="_blank">
+                <Github size={18} aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+          <nav aria-label={t('recruiterPage.sections')} className="rp-footer-nav">
+            {sections.map((section) => (
+              <Link key={section} to={`/recruiter/${section}`}>
+                {t(`recruiterPage.${section}`)}
+              </Link>
+            ))}
+            <a href="/resume.pdf" rel="noreferrer" target="_blank">
+              {t('recruiterPage.download')}
+            </a>
+            <Link className="rp-footer-room" to="/">
+              {t('recruiterPage.walk')}
+            </Link>
+          </nav>
+        </div>
+        <LegalFooter />
+        <p className="rp-footer-copy rp-mono">© {new Date().getFullYear()} Marco Alejandro Díaz Castañeda</p>
       </footer>
     </div>
   );
