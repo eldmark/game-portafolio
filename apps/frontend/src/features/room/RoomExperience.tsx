@@ -173,11 +173,10 @@ function EntryScreen() {
       <section className={`entry-screen ${termsAccepted ? '' : 'is-locked'}`} aria-label="Portfolio entry menu">
         <div className="entry-hero">
           <div className="entry-copy">
-            <p className="eyebrow">Interactive Full-Stack Portfolio</p>
             <h1>{aboutProfile.name}&apos;s Developer Room</h1>
+            <p className="eyebrow">Full-Stack Developer Portfolio</p>
             <p>
-              Explore a cozy digital workspace where each object reveals project architecture, backend
-              reasoning, frontend craft, and contact paths.
+              Welcome to a little part of my head. Explore the room to see my work, skills, and experience. You can also use Recruiter Mode to view a more concise version of the portfolio.
             </p>
             <div className="entry-actions">
               <button className="primary-button" onClick={() => enterPortfolio(false)} type="button">
@@ -243,7 +242,7 @@ function EntryScreen() {
             <p id="terms-modal-copy">
               With your permission the portfolio records anonymous usage: a random session ID, whether you used
               Recruiter Mode, your device type, which sections you opened and how long you stayed. No ads, no
-              third-party trackers. Declining changes nothing in how the portfolio works.
+              third-party trackers. Declining changes nothing in how the portfolio works. 
             </p>
             {showLegal ? (
               <div className="terms-modal-legal">

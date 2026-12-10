@@ -48,6 +48,8 @@ type PortfolioState = {
   setCurrentTrackIndex: (trackIndex: number) => void;
   markTutorialSeen: () => void;
   setFocusedItem: (item: string | null) => void;
+  /** Opens the room's project board straight on one project (its carousel page). */
+  openProject: (slug: string) => void;
 };
 
 export const usePortfolioStore = create<PortfolioState>((set) => ({
@@ -89,4 +91,5 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   setCurrentTrackIndex: (currentTrackIndex) => set({ currentTrackIndex }),
   markTutorialSeen: () => set({ tutorialSeen: true }),
   setFocusedItem: (focusedItem) => set({ focusedItem }),
+  openProject: (slug) => set({ activeOverlay: 'theme', focusedItem: slug }),
 }));

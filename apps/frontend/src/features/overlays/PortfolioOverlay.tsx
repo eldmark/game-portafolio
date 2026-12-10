@@ -589,7 +589,12 @@ function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Proj
  * (arrows, keyboard or swipe), and the X goes back to the grid at the same project.
  */
 function ProjectBoard({ projects }: { projects: Project[] }) {
-  const [open, setOpen] = useState<number | null>(null);
+  // a project picked on a 3D prop (store.openProject) opens straight on its carousel page
+  const [open, setOpen] = useState<number | null>(() => {
+    const slug = usePortfolioStore.getState().focusedItem;
+    const index = projects.findIndex((project) => project.slug === slug);
+    return index >= 0 ? index : null;
+  });
   const [direction, setDirection] = useState(1);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const count = projects.length;
