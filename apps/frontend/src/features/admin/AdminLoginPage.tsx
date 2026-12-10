@@ -11,6 +11,7 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   
   const setAuth = useAuthStore((state) => state.setAuth);
+  const sessionExpired = useAuthStore((state) => state.sessionExpired);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -44,10 +45,10 @@ export default function AdminLoginPage() {
         </header>
 
         <form onSubmit={handleSubmit}>
-          {error && (
-            <div className="form-error">
+          {(error || sessionExpired) && (
+            <div className="form-error" role="alert">
               <AlertCircle size={18} />
-              <span>{error}</span>
+              <span>{error ?? 'Your session expired. Sign in again to continue.'}</span>
             </div>
           )}
 
@@ -58,6 +59,7 @@ export default function AdminLoginPage() {
               <input
                 id="email"
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@portfolio.com"
@@ -73,6 +75,7 @@ export default function AdminLoginPage() {
               <input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

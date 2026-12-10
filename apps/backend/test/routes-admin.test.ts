@@ -12,6 +12,11 @@ function model(calls: Call[], name: string, results: Record<string, unknown> = {
     {},
     {
       get: (_t, op: string) => async (args: unknown) => {
+        if (name === 'user' && op === 'findUnique' && (args as any)?.select?.name) {
+          return (args as any).where.id === 'admin-1'
+            ? { id: 'admin-1', email: 'admin@example.com', name: 'Admin' }
+            : null;
+        }
         calls.push({ op: `${name}.${op}`, args });
         const r = results[op];
         return typeof r === 'function' ? (r as (a: unknown) => unknown)(args) : (r ?? { id: 'new-id', ...(args as any)?.data });
@@ -40,6 +45,57 @@ const project = {
   featured: false,
   media: [{ type: 'image', url: 'https://x.test/a.png', alt: 'a' }],
 };
+
+test('admin session is validated and a deleted account cannot write', async (t) => {
+  const { request, token, calls } = await setup(t);
+  const session = await request('GET', '/admin/session', { token });
+  assert.equal(session.status, 200);
+  assert.equal(session.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(session.json.data, { id: 'admin-1', email: 'admin@example.com', name: 'Admin' });
+
+  const update = await request('PATCH', '/admin/experiences/experience-1', {
+    token: adminToken('deleted-admin'),
+    body: { role: 'Engineer' },
+  });
+  assert.equal(update.status, 401);
+  assert.equal(calls.length, 0);
+});
+
+test('content import validates all entries and imports without duplicating existing rows', async (t) => {
+  const { request, token } = await setup(t);
+  const calls: Call[] = [];
+  const trophy = { title: 'Milestone', description: 'Shipped a new feature', category: 'Technical', dateEarned: '2026-12-01' };
+  const tx = {
+    project: model(calls, 'project', { findMany: [{ slug: 'existing' }] }),
+    trophy: model(calls, 'trophy', { findMany: [{ title: 'Earlier milestone', dateEarned: new Date(trophy.dateEarned) }] }),
+  };
+  mockPrisma(t, {
+    $transaction: (callback: (db: typeof tx) => unknown, options: unknown) => {
+      assert.deepEqual(options, { isolationLevel: 'Serializable' });
+      return callback(tx);
+    },
+  } as never);
+  const invalid = await request('POST', '/admin/import', {
+    token,
+    body: { projects: [project], trophies: [{ ...trophy, dateEarned: '2026-02-30' }] },
+  });
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.json.error, /trophies\.0\.dateEarned/);
+  assert.equal(calls.length, 0);
+  assert.equal((await request('POST', '/admin/import', { body: { projects: [project] } })).status, 401);
+
+  const imported = await request('POST', '/admin/import', {
+    token,
+    body: {
+      projects: [project, { ...project, slug: 'existing' }, project],
+      trophies: [trophy, { ...trophy, title: 'Earlier milestone' }, trophy],
+    },
+  });
+  assert.equal(imported.status, 200);
+  assert.deepEqual(imported.json.data, { projects: { added: 1, skipped: 2 }, trophies: { added: 1, skipped: 2 } });
+  assert.equal(calls.filter((call) => call.op === 'project.create').length, 1);
+  assert.equal(calls.filter((call) => call.op === 'trophy.create').length, 1);
+});
 
 test('users: list, create with hashed password, duplicate, validation', async (t) => {
   const { calls, request, token } = await setup(t, {

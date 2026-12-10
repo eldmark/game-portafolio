@@ -36,8 +36,8 @@ An interactive developer portfolio built as an explorable 3D room — walk aroun
 - **English and Spanish** — i18next for the UI and translated portfolio content.
 - **Atmosphere** — a window that follows the visitor's local time (morning, noon, sunset, night), per-room ambience and sound effects generated with Web Audio, a music player with volume controls, and an intro that zooms into Guatemala on the map.
 - **Adaptive performance** — resolution and shadows scale down from the measured frame rate; the 3D scene pauses while a full page is open.
-- **Full-stack backend** — Express + Prisma + PostgreSQL API serving projects, skills, experiences, posts, goals and trophies; content syncs from `packages/shared` on every deploy.
-- **Admin dashboard** — JWT-authenticated CRUD for all portfolio content, including the trophy shapes.
+- **Full-stack backend** — Express + Prisma + PostgreSQL API serving projects, skills, experiences, posts, goals and trophies.
+- **Admin dashboard** — Responsive, JWT-authenticated CRUD for portfolio content, with JSON import for projects and trophies.
 - **Consent-first analytics** — nothing is recorded until the visitor accepts; terms and privacy live in the footer.
 - **Auto devlog** — a signed GitHub push webhook generates a live activity feed.
 - **Offline-tolerant frontend** — bundled fallback content keeps the site useful if the API is down.

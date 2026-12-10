@@ -24,6 +24,7 @@ import type {
   SkillUpdate,
   ExperienceCreate,
   ExperienceUpdate,
+  PortfolioImportResult,
 } from '@portfolio/shared';
 import { useAuthStore, type AuthUser } from './auth-store';
 
@@ -60,6 +61,7 @@ const API_URL = normalizeApiUrl(import.meta.env?.VITE_API_URL);
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const { token } = useAuthStore.getState();
+  const isAdmin = path.startsWith('/admin/');
 
   const response = await fetch(buildApiUrl(API_URL, path), {
     ...init,
@@ -73,6 +75,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const payload = (await response.json().catch(() => null)) as T | { error?: string } | null;
 
   if (!response.ok) {
+    const auth = useAuthStore.getState();
+    if (isAdmin && response.status === 401 && token && auth.token === token) {
+      auth.expireSession();
+    }
+
     const message =
       payload && typeof payload === 'object' && 'error' in payload && payload.error
         ? payload.error
@@ -81,6 +88,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return payload as T;
+}
+
+export async function getAdminSession(signal?: AbortSignal) {
+  return request<ApiItemResponse<AuthUser>>('/admin/session', { signal }).then((res) => res.data);
+}
+
+export async function importPortfolioContent(content: string) {
+  return request<ApiItemResponse<PortfolioImportResult>>('/admin/import', {
+    method: 'POST',
+    body: content,
+  }).then((res) => res.data);
 }
 
 export async function getProjects() {

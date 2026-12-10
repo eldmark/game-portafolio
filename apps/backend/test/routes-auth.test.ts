@@ -61,7 +61,12 @@ test('admin routes reject missing, malformed and invalid tokens', async (t) => {
   assert.equal(bad.status, 401);
   assert.equal(bad.json.error, 'Invalid or expired token');
 
-  mockPrisma(t, { user: { findMany: async () => [] } });
+  mockPrisma(t, {
+    user: {
+      findUnique: async () => ({ id: 'admin-1', email: 'admin@example.com', name: null }),
+      findMany: async () => [],
+    },
+  });
   const ok = await request('GET', '/admin/users', { token: adminToken() });
   assert.equal(ok.status, 200);
 });

@@ -135,6 +135,22 @@ export const trophySchema = z.object({
 export const trophyCreateSchema = trophySchema.omit({ id: true });
 export const trophyUpdateSchema = patchOf(trophyCreateSchema);
 
+export const portfolioImportSchema = z.strictObject({
+  projects: z.array(projectCreateSchema.strict()).max(100).default([]),
+  trophies: z.array(
+    trophyCreateSchema.strict().extend({
+      dateEarned: z.union([z.iso.date(), z.iso.datetime({ offset: true })]),
+    }),
+  ).max(100).default([]),
+}).refine(({ projects, trophies }) => projects.length + trophies.length > 0, {
+  message: 'Include at least one project or trophy',
+});
+
+export type PortfolioImportResult = {
+  projects: { added: number; skipped: number };
+  trophies: { added: number; skipped: number };
+};
+
 export const postSchema = z.object({
   id: z.string(),
   title: z.string().min(2),

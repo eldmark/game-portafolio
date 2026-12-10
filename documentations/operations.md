@@ -106,7 +106,15 @@ Migrations are applied with `prisma migrate deploy` (never `migrate dev`, which 
 
 ### Updating portfolio content in production
 
-Projects, experiences, skills, trophies and the themed rooms live in one file, `packages/shared/src/content.ts`. The frontend uses it as offline fallback and the backend writes it to the database, so edit it there (not in the seed). The backend container applies it on every start, so a normal deploy needs no command. To apply it by hand (for example after editing the file on the server) without touching users, messages, visits, posts or goals:
+The frontend uses `packages/shared/src/content.ts` as offline fallback. For database changes, use the admin dashboard. **Admin → Import** accepts JSON with `projects` and `trophies` arrays and offers the bundled file for download. Import skips projects with an existing slug and trophies with an existing title and UTC date. Deploys and restarts preserve edits made in the admin.
+
+To apply the bundled JSON from the deployed image, run **Actions → CI/CD Pipeline → Run workflow** on `main` with `import_portfolio` checked. You can also run the import directly on the production host:
+
+```bash
+docker exec portfolio-backend node /app/apps/backend/dist/scripts/import-portfolio.js /app/portfolio-import.json
+```
+
+To deliberately update the database from the shared fallback content, use the sync script. This overwrites matching records:
 
 ```bash
 docker exec portfolio-backend npm run db:sync-content --workspace @portfolio/backend
