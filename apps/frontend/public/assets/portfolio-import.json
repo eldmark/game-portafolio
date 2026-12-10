@@ -1,0 +1,297 @@
+{
+  "projects": [
+    {
+      "title": "AgroFarm — NASA Space Apps 2026",
+      "slug": "agrofarm",
+      "description": "Crop growth and rotation simulator for Guatemalan farmers, built by team Quetzpaciales (6 people). I owned the machine learning side.",
+      "architecture": "Python FastAPI services (ml-service, data-service) behind a core API on Google Cloud Run. Data connectors for NASA POWER, CHIRPS, SoilGrids, INSIVUMEH and Planetary Computer NDVI write validated Parquet with manifests.",
+      "challenges": [
+        "Five-class maize-leaf disease classifier (LightGBM): 95.43% macro F1, grouped splits and perceptual hashes to stop leakage between augmented copies",
+        "Rainfall baseline with p10–p90 quantiles, validated on held-out whole years including El Niño (ENSO RONI index)",
+        "CI metrics gate against a stored baseline and a model registry that refuses to start without a required model"
+      ],
+      "stack": [
+        "Python",
+        "LightGBM",
+        "SHAP",
+        "FastAPI",
+        "Parquet",
+        "Docker",
+        "GitHub Actions"
+      ],
+      "stackReasoning": "LightGBM runs on CPU and trains in minutes, which kept the model cheap to serve on Cloud Run; SHAP makes the NDVI outlook explainable to non-experts.",
+      "githubUrl": "https://github.com/Quetzpaciales-Space-Apps-Team/agrofarm-analytic",
+      "liveUrl": "https://agrofarming.site",
+      "thumbnail": "/assets/projects/agrofarm-climate.webp",
+      "gifDemo": null,
+      "featured": true,
+      "media": []
+    },
+    {
+      "title": "Galaxy — CPU software renderer in Rust",
+      "slug": "galaxy-renderer",
+      "description": "An explorable solar system drawn without a GPU API: I wrote the whole 3D pipeline, then turned it into a playable game with orbits and planetary landing.",
+      "architecture": "From-scratch pipeline (matrices, clipping, z-buffer, tile rasterization, deferred shading) parallelized with Rayon; culling, LOD and adaptive internal resolution. About 16.5k lines with unit and integration tests.",
+      "challenges": [
+        "Tile-based rasterization that scales across threads",
+        "Culling, LOD and adaptive resolution to hold frame time",
+        "Procedural terrain and landing on planets"
+      ],
+      "stack": [
+        "Rust",
+        "Rayon",
+        "raylib"
+      ],
+      "stackReasoning": "Rust gives data-race-free parallelism through Rayon, so splitting the frame into tiles across 16 threads stayed safe.",
+      "githubUrl": "https://github.com/eldmark/galaxy",
+      "liveUrl": null,
+      "thumbnail": "/assets/projects/galaxy.webp",
+      "gifDemo": "/assets/demos/galaxy.webm",
+      "featured": true,
+      "media": []
+    },
+    {
+      "title": "Brain Lab — memory engine for AI agents",
+      "slug": "brain-lab",
+      "description": "An ETL pipeline for multi-provider conversation logs and a hybrid retrieval engine that AI agents query through a Model Context Protocol server.",
+      "architecture": "Python ETL into SQLite; BM25 plus dense vector similarity ranked together; exposed as MCP tools with scoped context packs.",
+      "challenges": [
+        "Normalizing logs from several AI providers",
+        "Blending keyword and semantic ranking",
+        "Scoping what each agent is allowed to read"
+      ],
+      "stack": [
+        "Python",
+        "SQLite",
+        "Embeddings",
+        "BM25",
+        "MCP"
+      ],
+      "stackReasoning": "SQLite keeps the whole index in one portable file; BM25 catches rare exact words that embeddings miss.",
+      "githubUrl": null,
+      "liveUrl": null,
+      "thumbnail": null,
+      "gifDemo": null,
+      "featured": true,
+      "media": []
+    },
+    {
+      "title": "Bat’z — first-order logic lab",
+      "slug": "batz",
+      "description": "A browser lab for first-order logic (bat’z means “thread” in K’iche’): it evaluates formulas on finite models and explains each step, searches for proofs, and shows a verified countermodel when a conclusion does not follow. Team of three; I wrote most of the commits.",
+      "architecture": "Python standard library only: a local HTTP server and a plain HTML/CSS/JS interface. Proofs are shown in Fitch notation and compared between a natural-deduction engine and a resolution engine; guided explanations use a 3D avatar with an espeak-ng voice. Ships as a Docker image and a public demo.",
+      "challenges": [
+        "Comparing natural deduction against resolution so the interface can say whether both engines agree",
+        "Finding and verifying small countermodels when a conclusion does not follow",
+        "Python 3.10 compatibility checked by parsing every module with ast.parse(feature_version=(3, 10))"
+      ],
+      "stack": [
+        "Python",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Docker"
+      ],
+      "stackReasoning": "Standard library only, so anyone can run it with nothing but Python; the Docker image bundles espeak-ng for the voice.",
+      "githubUrl": "https://github.com/eldmark/batz",
+      "liveUrl": "https://batz.onrender.com/",
+      "thumbnail": null,
+      "gifDemo": null,
+      "featured": false,
+      "media": []
+    },
+    {
+      "title": "JobOut — job-readiness platform",
+      "slug": "jobout",
+      "description": "A platform to prepare for and land a job: find offers, practice with AI recruiters that have personality and memory, improve the CV and get scored feedback. Entrepreneurship course project, in progress.",
+      "architecture": "Separate repositories under a written contract: a Rust core API (Axum, SeaORM, PostgreSQL) is the only service with database access and owns all PII (auth, profiles, CVs, applications, interview sessions, scores); a Next.js web app that persists nothing; a planned Python FastAPI interview service without database access.",
+      "challenges": [
+        "Keeping personally identifiable data behind one service and one database",
+        "Docs-first rules shared by people and coding agents across repositories",
+        "One command (make dev) to run frontend and backend together"
+      ],
+      "stack": [
+        "Rust",
+        "Axum",
+        "SeaORM",
+        "PostgreSQL",
+        "Next.js",
+        "Docker"
+      ],
+      "stackReasoning": "Rust with SeaORM gives typed queries at the one boundary that holds sensitive data, so the web layer can stay stateless.",
+      "githubUrl": "https://github.com/eldmark/jobout-docs",
+      "liveUrl": null,
+      "thumbnail": null,
+      "gifDemo": null,
+      "featured": false,
+      "media": []
+    },
+    {
+      "title": "SkyBlock — multithreaded raytracer",
+      "slug": "skyblock-raytracer",
+      "description": "A Minecraft-style floating-island diorama rendered entirely on the CPU, with a day and night cycle. The biggest win came from skipping shadow rays on faces that point away from the light.",
+      "architecture": "Hand-written engine: vector math, a PNG/DEFLATE codec for textures, Perlin/fBm noise, voxel DDA traversal and a multithreaded tile scheduler; 900×600 on 8 physical cores.",
+      "challenges": [
+        "Shadow-ray culling",
+        "Voxel DDA traversal",
+        "Thread scaling measurement"
+      ],
+      "stack": [
+        "Rust",
+        "Raytracing",
+        "Multithreading"
+      ],
+      "stackReasoning": "Rust makes per-thread work safe without locks on the frame buffer.",
+      "githubUrl": "https://github.com/eldmark/minecraft_skyblock",
+      "liveUrl": null,
+      "thumbnail": "/assets/projects/skyblock-gate.webp",
+      "gifDemo": null,
+      "featured": false,
+      "media": []
+    },
+    {
+      "title": "Career Agent MCP",
+      "slug": "career-agent-mcp",
+      "description": "An MCP server that audits job posts for ATS fit, tailors LaTeX CVs and lints them against a single verified facts file.",
+      "architecture": "Python MCP server + LaTeX templates; a lint step rejects any claim not in the facts file.",
+      "challenges": [
+        "Anti-hallucination lint",
+        "Prompt-injection screening of scraped job posts"
+      ],
+      "stack": [
+        "Python",
+        "MCP",
+        "LaTeX"
+      ],
+      "stackReasoning": "MCP lets any agent call the same tools; LaTeX keeps the CV pixel-stable.",
+      "githubUrl": "https://github.com/eldmark/career-agent-mcp",
+      "liveUrl": null,
+      "thumbnail": null,
+      "gifDemo": null,
+      "featured": false,
+      "media": []
+    },
+    {
+      "title": "skills-3d — agent skills for 3D landings",
+      "slug": "skills-3d",
+      "description": "Installable agent skills that generate textures, labels, backgrounds and image-to-3D through ComfyUI and guide building 3D landings with Three.js.",
+      "architecture": "Claude Code skills calling the ComfyUI HTTP API, handing assets to Blender and Three.js.",
+      "challenges": [
+        "Workflow orchestration over HTTP",
+        "Blender → web asset handoff"
+      ],
+      "stack": [
+        "Claude Code",
+        "ComfyUI",
+        "Blender",
+        "Three.js"
+      ],
+      "stackReasoning": "Skills package repeatable know-how an agent loads only when needed.",
+      "githubUrl": null,
+      "liveUrl": null,
+      "thumbnail": null,
+      "gifDemo": null,
+      "featured": false,
+      "media": []
+    },
+    {
+      "title": "AI Job Automation Risk — EDA and risk classification",
+      "slug": "ai-labor-market-model",
+      "description": "Team project (3 people) on 15,000 job records to find what drives AI replacement risk. Our first model scored 94.4%; we traced it to leaked columns and rebuilt it.",
+      "architecture": "One Jupyter pipeline: EDA and IQR outlier removal, one-hot encoding and scaling. K-Means segmentation, then a decision tree and a scikit-learn random forest pipeline with stratified split and 5-fold CV.",
+      "challenges": [
+        "ai_replacement_score (0.96 correlation with the target) was giving the answer away; dropped it and reran every model",
+        "K-Means without automation variables gave weak clusters (silhouette 0.05), so they serve as risk profiles cross-checked against the tree",
+        "Honest random forest: ROC-AUC 0.81 and CV F1 0.59, a more conservative estimate than the tree"
+      ],
+      "stack": [
+        "Python",
+        "Pandas",
+        "scikit-learn",
+        "seaborn",
+        "Jupyter"
+      ],
+      "stackReasoning": "scikit-learn Pipelines keep preprocessing inside cross-validation so no test data leaks in. A depth-5 tree stays readable enough to explain to non-technical people.",
+      "githubUrl": "https://github.com/eldmark/ai-job-automation-risk",
+      "liveUrl": null,
+      "thumbnail": "/assets/projects/ai-job-automation-risk.webp",
+      "gifDemo": null,
+      "featured": false,
+      "media": []
+    }
+  ],
+  "trophies": [
+    {
+      "title": "AWS Student Builder Group Leader",
+      "description": "Leading the AWS Student Builder Group (SBG) at Universidad del Valle de Guatemala.",
+      "icon": "Users",
+      "category": "Leadership",
+      "dateEarned": "2026-12-01T00:00:00.000Z",
+      "proofUrl": null
+    },
+    {
+      "title": "NASA Space Apps 2026 — team Quetzpaciales",
+      "description": "Shipped AgroFarm with a six-person team: I owned the ML side, including a maize-leaf disease classifier at 95.43% macro F1.",
+      "icon": "Rocket",
+      "category": "Hackathon",
+      "dateEarned": "2026-11-15T00:00:00.000Z",
+      "proofUrl": "https://agrofarming.site"
+    },
+    {
+      "title": "A solar system at 12.47 ms per frame, no GPU",
+      "description": "Galaxy, my CPU software renderer in Rust, holds 12.47 ms per frame on 16 threads with culling and LOD.",
+      "icon": "Cpu",
+      "category": "Technical",
+      "dateEarned": "2026-11-18T00:00:00.000Z",
+      "proofUrl": "https://github.com/eldmark/galaxy"
+    },
+    {
+      "title": "83% fewer CPU cycles on a Game Boy Advance",
+      "description": "Cut VioletHat’s cycles per frame from 6.46M to 1.12M (2.6 → 14.9 FPS) with fixed-point math and memory placement.",
+      "icon": "Gamepad2",
+      "category": "Technical",
+      "dateEarned": "2026-08-24T00:00:00.000Z",
+      "proofUrl": "https://github.com/eldmark/gba_raycaster"
+    },
+    {
+      "title": "Full Stack Engineer at Softlogic",
+      "description": "Joined Softlogic, where an AI microservice I built cut LLM token use by an estimated 30% in production.",
+      "icon": "Briefcase",
+      "category": "Career",
+      "dateEarned": "2026-06-01T00:00:00.000Z",
+      "proofUrl": null
+    },
+    {
+      "title": "First Production Deployment",
+      "description": "Shipped this interactive portfolio room to a live server with Docker and GitHub Actions.",
+      "icon": "Rocket",
+      "category": "Infrastructure",
+      "dateEarned": "2026-06-01T00:00:00.000Z",
+      "proofUrl": "https://marcodiaz.me"
+    },
+    {
+      "title": "Teaching Assistant x3",
+      "description": "TA at UVG for three courses: Algorithms & Data Structures and Microprocessor Programming (Jan–Jun 2026), then Object-Oriented Programming (Jun–Nov 2026).",
+      "icon": "GraduationCap",
+      "category": "Academic",
+      "dateEarned": "2026-01-15T00:00:00.000Z",
+      "proofUrl": null
+    },
+    {
+      "title": "Built a Working Lisp Interpreter",
+      "description": "A Lisp interpreter in Java with its own lexer, parser and recursive evaluator.",
+      "icon": "Code",
+      "category": "Technical",
+      "dateEarned": "2025-12-31T00:00:00.000Z",
+      "proofUrl": "https://github.com/eldmark/Proyect-Lisp-interpeter"
+    },
+    {
+      "title": "First Freelance Contract Delivered",
+      "description": "Delivered a production backend with REST APIs, PostgreSQL and a Dockerized deployment for a freelance client.",
+      "icon": "Briefcase",
+      "category": "Career",
+      "dateEarned": "2025-05-01T00:00:00.000Z",
+      "proofUrl": null
+    }
+  ]
+}

@@ -60,6 +60,7 @@ COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.
 COPY --from=builder /app/apps/backend/dist ./apps/backend/dist
 COPY --from=builder /app/apps/backend/package.json ./apps/backend/package.json
 COPY --from=builder /app/apps/backend/prisma ./apps/backend/prisma
+COPY apps/frontend/public/assets/portfolio-import.json ./portfolio-import.json
 
 # Prune dev dependencies to save space and memory
 # Note: we moved prisma to dependencies in package.json to ensure it's available for migrations
@@ -73,7 +74,5 @@ USER expressjs
 
 EXPOSE 4000
 
-# Migrate, then sync portfolio content (non-destructive upsert, no --prune) so every
-# start, deploy or manual restart, serves the content in packages/shared. A failed sync is
-# logged but does not keep the API down.
-CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && (npm run db:sync-content --workspace @portfolio/backend || echo 'WARNING: content sync failed, starting API anyway') && npm run start --workspace @portfolio/backend"]
+# Content changes are applied explicitly from the admin or by running the sync script.
+CMD ["sh", "-c", "npm run db:deploy --workspace @portfolio/backend && npm run start --workspace @portfolio/backend"]

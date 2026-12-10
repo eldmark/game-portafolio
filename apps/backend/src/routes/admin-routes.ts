@@ -15,9 +15,10 @@ import {
 } from '@portfolio/shared';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { asyncHandler, badRequest, forbidden, notFound } from '../lib/errors.js';
+import { asyncHandler, badRequest, forbidden, notFound, unauthorized } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import type { AuthRequest } from '../middleware/auth-middleware.js';
+import { importPortfolio } from '../services/import-portfolio.js';
 
 export const adminRouter = Router();
 
@@ -30,6 +31,30 @@ const createAdminUserSchema = z.object({
 function getAdminUserId(req: unknown) {
   return (req as AuthRequest).user?.userId;
 }
+
+adminRouter.use(asyncHandler(async (req, res, next) => {
+  const id = getAdminUserId(req);
+  if (!id) throw unauthorized('Invalid admin session');
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, email: true, name: true },
+  });
+  if (!user) throw unauthorized('Admin account no longer exists');
+  res.locals.admin = user;
+  res.set('Cache-Control', 'no-store');
+  next();
+}));
+
+adminRouter.get('/session', (_req, res) => {
+  res.json({ data: res.locals.admin });
+});
+
+adminRouter.post(
+  '/import',
+  asyncHandler(async (req, res) => {
+    res.json({ data: await importPortfolio(req.body) });
+  }),
+);
 
 adminRouter.get(
   '/users',

@@ -202,6 +202,24 @@ test('an error response throws the server message', async () => {
   await assert.rejects(api.getProjects(), { message: 'Invalid credentials' });
 });
 
+test('a 401 from an admin write clears the rejected session', async () => {
+  useAuthStore.getState().setAuth('expired', { id: '1', email: 'e', name: null });
+  http.reply({ error: 'Invalid or expired token' }, 401);
+  await assert.rejects(api.updateExperience('experience-1', { role: 'Engineer' }));
+  assert.equal(useAuthStore.getState().token, null);
+  assert.equal(useAuthStore.getState().sessionExpired, true);
+});
+
+test('a delayed 401 does not clear a newer session', async () => {
+  const user = { id: '1', email: 'e', name: null };
+  useAuthStore.getState().setAuth('old', user);
+  http.reply({ error: 'Invalid or expired token' }, 401);
+  const load = api.getAdminSession();
+  useAuthStore.getState().setAuth('new', user);
+  await assert.rejects(load);
+  assert.equal(useAuthStore.getState().token, 'new');
+});
+
 test('an error response without a message throws a generic one', async () => {
   http.reply({}, 500);
   await assert.rejects(api.getProjects(), { message: 'Request failed' });

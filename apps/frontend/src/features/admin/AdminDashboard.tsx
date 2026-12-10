@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent, Suspense, lazy } from 'react';
+import { useState, useEffect, FormEvent, Suspense, lazy, type ReactNode } from 'react';
 import { TrophyBadge, trophyCategories, trophyShapes } from '@/lib/trophy-style';
 import { NavLink, useNavigate, Routes, Route, Navigate } from 'react-router-dom';
 import {
@@ -18,7 +18,9 @@ import {
   Target,
   Trophy as TrophyIcon,
   FileText,
+  Upload,
 } from 'lucide-react';
+import PortfolioImport from './PortfolioImport';
 import { useAuthStore } from '@/lib/auth-store';
 import {
   getProjects,
@@ -81,6 +83,14 @@ function toDateInputValue(value: string | null | undefined) {
   return value.slice(0, 10);
 }
 
+function AdminTable({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="admin-table-scroll" role="region" aria-label={label} tabIndex={0}>
+      <table className="admin-table">{children}</table>
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /*                                   LAYOUT                                   */
 /* -------------------------------------------------------------------------- */
@@ -110,7 +120,7 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <nav className="admin-nav">
+        <nav className="admin-nav" aria-label="Admin">
           <NavLink
             to="/admin/dashboard"
             end
@@ -168,6 +178,13 @@ export default function AdminDashboard() {
             <User size={18} />
             Users
           </NavLink>
+          <NavLink
+            to="/admin/dashboard/import"
+            className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''}`}
+          >
+            <Upload size={18} />
+            Import
+          </NavLink>
         </nav>
 
         <footer className="sidebar-footer">
@@ -188,6 +205,7 @@ export default function AdminDashboard() {
           <Route path="/trophies" element={<TrophyManager />} />
           <Route path="/posts" element={<PostManager />} />
           <Route path="/users" element={<UserManager />} />
+          <Route path="/import" element={<PortfolioImport />} />
           <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
         </Routes>
       </main>
@@ -388,7 +406,7 @@ function UserManager() {
       {loading ? (
         <p>Loading users…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Users">
           <thead>
             <tr>
               <th>Email</th>
@@ -420,7 +438,7 @@ function UserManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
@@ -575,7 +593,7 @@ function ProjectManager() {
       {loading ? (
         <p>Loading projects…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Projects">
           <thead>
             <tr>
               <th>Title</th>
@@ -648,7 +666,7 @@ function ProjectManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
@@ -917,7 +935,7 @@ function SkillManager() {
       {loading ? (
         <p>Loading skills…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Skills">
           <thead>
             <tr>
               <th>Name</th>
@@ -957,7 +975,7 @@ function SkillManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
@@ -1138,7 +1156,7 @@ function ExperienceManager() {
       {loading ? (
         <p>Loading experiences…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Experience">
           <thead>
             <tr>
               <th>Role</th>
@@ -1181,7 +1199,7 @@ function ExperienceManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
@@ -1371,7 +1389,7 @@ function GoalManager() {
       {loading ? (
         <p>Loading goals…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Goals">
           <thead>
             <tr>
               <th>Title</th>
@@ -1417,7 +1435,7 @@ function GoalManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
@@ -1643,7 +1661,7 @@ function TrophyManager() {
       {loading ? (
         <p>Loading trophies…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Trophies">
           <thead>
             <tr>
               <th>Title</th>
@@ -1698,7 +1716,7 @@ function TrophyManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
@@ -1918,7 +1936,7 @@ function PostManager() {
       {loading ? (
         <p>Loading posts…</p>
       ) : (
-        <table className="admin-table">
+        <AdminTable label="Posts">
           <thead>
             <tr>
               <th>Title</th>
@@ -1962,7 +1980,7 @@ function PostManager() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </AdminTable>
       )}
 
       {modalOpen && (
