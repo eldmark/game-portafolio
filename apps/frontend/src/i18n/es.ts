@@ -305,18 +305,15 @@ export const es: Messages = {
     contactLede: 'Normalmente respondo en un día. El correo funciona mejor.',
     walk: '¿Prefieres el camino largo? Recorre el cuarto →',
   },
+  about: {
+    email: 'Correo',
+  },
   legal: {
-    eyebrow: 'Términos y privacidad',
-    title: 'Qué registra este portafolio y por qué',
-    summary:
-      'Estadísticas anónimas de visita, solo si las aceptas; tus mensajes, solo si me escribes. Sin anuncios ni rastreadores de terceros.',
     on: 'Analítica activada',
     off: 'Analítica desactivada',
     unset: 'Sin elegir todavía',
     withdraw: 'Retirar el consentimiento',
     allow: 'Permitir analítica',
-    askAgain: 'Preguntarme de nuevo',
-    session: 'Tu ID de sesión:',
     privacyTitle: 'Privacidad y analítica',
     termsTitle: 'Términos de uso',
     updated: 'Última actualización: {{date}}',
@@ -342,7 +339,7 @@ export const es: Messages = {
         'Para frenar abusos, la API cuenta las solicitudes por dirección IP en memoria hasta por una hora; esos contadores nunca se escriben en disco. El servidor de alojamiento puede guardar registros de acceso estándar (dirección IP, hora, página) por seguridad y para resolver problemas. No se usan para analítica.',
       choicesH: 'Tus opciones',
       choices:
-        'Puedes retirar tu consentimiento en cualquier momento con el botón de esta tarjeta; también borra el ID de sesión de tu navegador. Para ver o borrar los datos de una sesión, o un mensaje que enviaste, escríbeme con el ID de sesión que aparece aquí o con el correo desde el que escribiste, y lo elimino.',
+        'Puedes retirar tu consentimiento en cualquier momento desde el pie de la página principal; también borra el ID de sesión de tu navegador. Para borrar un mensaje que enviaste, escríbeme desde el correo con el que escribiste y lo elimino.',
       stored:
         'Guardado en tu navegador: tu decisión sobre el consentimiento, el ID de sesión (solo si aceptaste), el nombre de tu personaje y tus niveles de volumen.',
     },

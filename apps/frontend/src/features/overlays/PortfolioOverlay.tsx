@@ -3,7 +3,7 @@
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, m, useReducedMotion, type MotionStyle } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Mail, Pause, Play, Target, Trophy, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Linkedin, Mail, Pause, Play, Target, Trophy, X } from 'lucide-react';
 import { portfolioProjects, portfolioThemes, portfolioTrophies, type Experience, type Project, type RoomTheme, type Skill, type Trophy as TrophyItem } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
 import { aboutProfile } from '@/lib/portfolio-fallback';
@@ -807,12 +807,22 @@ function AboutOverlay() {
   const { t } = useTranslation();
   const { about } = useLocalized();
   return (
-    <OverlayShell title={t('panel.portrait')}>
-      <div className="dialogue-box">
-        <p className="speaker">{about.name}</p>
+    <OverlayShell className="about-panel" title={about.name}>
+      <img alt="" className="about-photo" src="/assets/Me/yo-400.webp" />
+      <div className="about-copy">
         <p>{about.summary}</p>
         <p>{about.direction}</p>
-        <p className="muted">{about.contact}</p>
+        <div className="project-card-cta-row">
+          <a className="card-toggle card-toggle-link" href={aboutProfile.github} rel="noreferrer" target="_blank">
+            <Github size={16} /> GitHub
+          </a>
+          <a className="card-toggle card-toggle-link" href={aboutProfile.linkedin} rel="noreferrer" target="_blank">
+            <Linkedin size={16} /> LinkedIn
+          </a>
+          <a className="card-toggle card-toggle-link" href={`mailto:${aboutProfile.email}`}>
+            <Mail size={16} /> {t('about.email')}
+          </a>
+        </div>
       </div>
     </OverlayShell>
   );

@@ -25,7 +25,7 @@ import { useTranslation } from '@/i18n';
 import { useLocalized } from '@/i18n/useLocalized';
 import { logDialogue, trackVisit, endVisit } from '@/lib/api';
 import { getAnalyticsSessionId, getConsent, setConsent } from '@/lib/consent';
-import { LegalCard, LegalText } from '@/features/legal/Legal';
+import { LegalFooter, LegalText } from '@/features/legal/Legal';
 import { aboutProfile } from '@/lib/portfolio-fallback';
 import { usePortfolioData } from '@/lib/usePortfolioData';
 import { usePortfolioStore } from '@/lib/store';
@@ -203,10 +203,7 @@ function EntryScreen() {
               </button>
               <button
                 className="secondary-button"
-                onClick={() => {
-                  enterPortfolio(false);
-                  setOverlay('about');
-                }}
+                onClick={() => setOverlay('about')}
                 type="button"
               >
                 <Info size={18} />
@@ -214,10 +211,7 @@ function EntryScreen() {
               </button>
               <button
                 className="secondary-button"
-                onClick={() => {
-                  enterPortfolio(false);
-                  setOverlay('settings');
-                }}
+                onClick={() => setOverlay('settings')}
                 type="button"
               >
                 <Settings size={18} />
@@ -239,7 +233,7 @@ function EntryScreen() {
             />
           </figure>
         </div>
-        <LegalCard />
+        <LegalFooter />
       </section>
 
       {!termsAccepted ? (

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Trans } from 'react-i18next';
 import { useLang, useTranslation } from '@/i18n';
 import { aboutProfile } from '@/lib/portfolio-fallback';
-import { getConsent, getStoredSessionId, resetConsent, setConsent, type Consent } from '@/lib/consent';
+import { getConsent, setConsent, type Consent } from '@/lib/consent';
 
 export const LEGAL_UPDATED = new Date(Date.UTC(2026, 11, 8));
 
@@ -92,44 +92,28 @@ function useConsent() {
   return consent;
 }
 
-/** Card at the bottom of the landing: a short summary, the full text and the consent switch. */
-export function LegalCard() {
+/** Footer of the landing: the analytics switch and the full privacy and terms text. */
+export function LegalFooter() {
   const { t } = useTranslation();
   const consent = useConsent();
-  const sessionId = consent === 'accepted' ? getStoredSessionId() : null;
 
   return (
-    <section aria-labelledby="legal-title" className="legal-card" id="legal">
-      <div className="legal-card-head">
-        <p className="eyebrow">{t('legal.eyebrow')}</p>
-        <h2 id="legal-title">{t('legal.title')}</h2>
-        <p>{t('legal.summary')}</p>
-        <div className="legal-consent">
-          <span className={`legal-status is-${consent ?? 'unset'}`}>
-            {consent === 'accepted' ? t('legal.on') : consent === 'declined' ? t('legal.off') : t('legal.unset')}
-          </span>
-          {consent === 'accepted' ? (
-            <button className="legal-button" onClick={() => setConsent('declined')} type="button">
-              {t('legal.withdraw')}
-            </button>
-          ) : (
-            <button className="legal-button" onClick={() => setConsent('accepted')} type="button">
-              {t('legal.allow')}
-            </button>
-          )}
-          {consent ? (
-            <button className="legal-link" onClick={resetConsent} type="button">
-              {t('legal.askAgain')}
-            </button>
-          ) : null}
-        </div>
-        {sessionId ? (
-          <p className="legal-session">
-            {t('legal.session')} <code>{sessionId}</code>
-          </p>
-        ) : null}
+    <footer className="legal-footer" id="legal">
+      <div className="legal-footer-row">
+        <span className={`legal-status is-${consent ?? 'unset'}`}>
+          {consent === 'accepted' ? t('legal.on') : consent === 'declined' ? t('legal.off') : t('legal.unset')}
+        </span>
+        {consent === 'accepted' ? (
+          <button className="legal-link" onClick={() => setConsent('declined')} type="button">
+            {t('legal.withdraw')}
+          </button>
+        ) : (
+          <button className="legal-link" onClick={() => setConsent('accepted')} type="button">
+            {t('legal.allow')}
+          </button>
+        )}
       </div>
       <LegalText />
-    </section>
+    </footer>
   );
 }

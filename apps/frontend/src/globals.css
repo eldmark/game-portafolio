@@ -1932,40 +1932,6 @@ code {
   row-gap: clamp(40px, 8vw, 96px);
 }
 
-.legal-card {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(24px, 5vw, 64px);
-  width: min(1180px, 100%);
-  justify-self: center;
-  padding: clamp(22px, 4vw, 36px);
-  border: 1px solid var(--color-border-default);
-  border-radius: 14px;
-  background: rgba(251, 248, 243, 0.85);
-  color: var(--color-ink);
-}
-
-.legal-card-head h2 {
-  margin: 6px 0 10px;
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.6vw, 30px);
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.legal-card-head > p:not(.eyebrow) {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-.legal-consent {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  margin-top: 20px;
-}
-
 .legal-status {
   display: inline-flex;
   align-items: center;
@@ -1989,21 +1955,6 @@ code {
   background: var(--color-sage-ink);
 }
 
-.legal-button {
-  padding: 8px 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.legal-button:hover {
-  background: var(--color-paper-2);
-}
-
 .legal-link {
   padding: 0;
   border: 0;
@@ -2014,18 +1965,6 @@ code {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-
-.legal-session {
-  margin: 14px 0 0;
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-.legal-session code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  word-break: break-all;
 }
 
 .legal-text {
@@ -2061,10 +2000,6 @@ code {
   list-style: disc;
 }
 
-.legal-card-head {
-  align-self: start;
-}
-
 .legal-text a {
   color: var(--color-cobalt-ink);
 }
@@ -2085,12 +2020,6 @@ code {
   margin: 8px 0 4px;
   padding-right: 8px;
   overflow-y: auto;
-}
-
-@media (max-width: 860px) {
-  .legal-card {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ── Map intro: zoom from Central America into Guatemala City ─────────────── */
@@ -3638,4 +3567,97 @@ code {
 
 .settings-section .lang-switch {
   justify-self: start;
+}
+
+/* ── About: photo, two short paragraphs, three links ── */
+.about-panel {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.about-panel .overlay-header ~ * {
+  margin-top: 0;
+}
+
+.about-panel {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
+}
+
+.about-panel > .overlay-header {
+  grid-column: 1 / -1;
+}
+
+.about-photo {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.about-copy {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.about-copy p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .about-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .about-photo {
+    width: 120px;
+    margin-bottom: 16px;
+  }
+}
+
+/* ── Landing footer: the analytics switch and the legal text, quietly ── */
+.legal-footer {
+  display: grid;
+  gap: 8px;
+  width: min(1200px, 100%);
+  margin: 48px auto 0;
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.legal-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.legal-footer .legal-status {
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.legal-footer .legal-link {
+  font-size: 13px;
+}
+
+.legal-footer .legal-text {
+  font-size: 13.5px;
+}
+
+.legal-footer .legal-text details {
+  border-top: 0;
+}
+
+.legal-footer .legal-updated {
+  font-family: var(--font-body);
+  font-size: 12px;
 }

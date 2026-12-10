@@ -305,18 +305,15 @@ export const en = {
     contactLede: 'I usually answer within a day. Email works best.',
     walk: 'Prefer the long way? Walk through the room →',
   },
+  about: {
+    email: 'Email',
+  },
   legal: {
-    eyebrow: 'Terms & privacy',
-    title: 'What this portfolio records, and why',
-    summary:
-      'Anonymous visit statistics, only if you accept them; your messages, only if you write. No ads, no third-party trackers.',
     on: 'Analytics on',
     off: 'Analytics off',
     unset: 'No choice yet',
     withdraw: 'Withdraw consent',
     allow: 'Allow analytics',
-    askAgain: 'Ask me again',
-    session: 'Your session ID:',
     privacyTitle: 'Privacy & analytics',
     termsTitle: 'Terms of use',
     updated: 'Last updated {{date}}',
@@ -341,7 +338,7 @@ export const en = {
         'To stop abuse, the API counts requests per IP address in memory for up to an hour; these counters are never written to disk. The hosting server may keep standard access logs (IP address, time, page) for security and troubleshooting. They are not used for analytics.',
       choicesH: 'Your choices',
       choices:
-        'You can withdraw consent at any time with the button on this card; it also deletes the session ID from your browser. To see or delete the data of a session, or a message you sent, email me with the session ID shown here or the address you wrote from, and I will remove it.',
+        'You can withdraw consent at any time from the footer of the home page; it also deletes the session ID from your browser. To delete a message you sent, email me from the address you wrote from and I will remove it.',
       stored:
         'Stored in your browser: your consent choice, the session ID (only if you accepted), your character name and your volume levels.',
     },
