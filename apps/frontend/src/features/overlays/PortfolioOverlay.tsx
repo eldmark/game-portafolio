@@ -1,16 +1,16 @@
 'use client';
 
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
-import { Suspense, createContext, lazy, useContext, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, m, type MotionStyle } from 'framer-motion';
-import { ArrowRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, GitCommit, Github, Mail, Play, Target, Trophy, X } from 'lucide-react';
 import { portfolioProjects, portfolioThemes, portfolioTrophies, type Experience, type Project, type RoomTheme, type Skill, type Trophy as TrophyItem } from '@portfolio/shared';
 import { sendMessage } from '@/lib/api';
-import { aboutProfile, futureIdeas, knowledgeNotes } from '@/lib/portfolio-fallback';
+import { aboutProfile, futureIdeas } from '@/lib/portfolio-fallback';
 import { useBlogData } from '@/lib/useBlogData';
 import { useGoalsAndTrophies } from '@/lib/useGoalsAndTrophies';
 import { TechChips, TechIcon, getTechIcon } from '@/lib/tech-icons';
-import { projectsUsing, skillBooks } from '@/lib/bookshelf';
+import { READING_FIT, skillBooks, type SkillBook } from '@/lib/bookshelf';
 import { TrophyBadge, trophyStyle } from '@/lib/trophy-style';
 import { getFocusView } from '@/features/room/focus';
 import { VolumeMixer } from '@/components/VolumeMixer';
@@ -27,8 +27,6 @@ type PortfolioOverlayProps = {
   usingFallback: boolean;
 };
 
-/** True while the camera is in a furniture close-up: panels become a light HUD over the scene. */
-const CloseUpContext = createContext(false);
 
 function OverlayShell({
   title,
@@ -55,10 +53,7 @@ function OverlayShell({
       role="dialog"
     >
       <header className="overlay-header">
-        <div>
-          <p className="eyebrow">Portfolio Room</p>
-          <h2>{title}</h2>
-        </div>
+        <h2>{title}</h2>
         <button
           aria-label="Close overlay"
           className="icon-button"
@@ -537,26 +532,18 @@ function ProjectMediaViewer({ project }: { project: Project }) {
   );
 }
 
-function ProjectBoardCard({ project }: { project: Project }) {
-  const [expanded, setExpanded] = useState(false);
-  const contentId = `project-board-card-${project.id}`;
+function ProjectBoardCard({ project, expanded = false, onOpen }: { project: Project; expanded?: boolean; onOpen?: () => void }) {
   const extras = projectExtras.get(project.slug);
 
   return (
-    <article
-      className={`project-card board-project-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}
-    >
+    <article className={`project-card board-project-card ${project.featured ? 'is-featured' : ''} ${expanded ? 'is-expanded' : ''}`}>
       {expanded ? <ProjectMediaViewer project={project} /> : <ProjectCover project={project} />}
-      <div className="project-card-body" id={contentId}>
-        <div className="card-heading">
-          <div>
-            <p className="card-kicker">
-              {extras?.year ?? ''}
-              {extras?.highlight ? ` · ${extras.highlight}` : ''}
-            </p>
-            <h3>{project.title}</h3>
-          </div>
-        </div>
+      <div className="project-card-body">
+        <p className="card-kicker">
+          {extras?.year ?? ''}
+          {extras?.highlight ? ` · ${extras.highlight}` : ''}
+        </p>
+        <h3>{project.title}</h3>
         <p className="project-card-summary">{project.description}</p>
         <TechChips items={project.stack} label={`${project.title} stack`} limit={expanded ? undefined : 5} />
         {expanded ? (
@@ -570,21 +557,17 @@ function ProjectBoardCard({ project }: { project: Project }) {
               <ChipList items={project.challenges} label={`${project.title} features`} />
             </section>
             <section className="project-card-section">
-              <h4>Stack Reasoning</h4>
+              <h4>Why this stack</h4>
               <p>{project.stackReasoning}</p>
             </section>
           </>
         ) : null}
         <div className="project-card-cta-row">
-          <button
-            aria-controls={contentId}
-            aria-expanded={expanded}
-            className="card-toggle"
-            onClick={() => setExpanded((current) => !current)}
-            type="button"
-          >
-            {expanded ? 'Show less' : 'Know more'}
-          </button>
+          {onOpen ? (
+            <button className="card-toggle" onClick={onOpen} type="button">
+              Know more
+            </button>
+          ) : null}
           {project.githubUrl ? (
             <a className="card-toggle card-toggle-link" href={project.githubUrl} rel="noreferrer" target="_blank">
               <Github size={16} /> GitHub
@@ -601,15 +584,113 @@ function ProjectBoardCard({ project }: { project: Project }) {
   );
 }
 
+/**
+ * Projects as a grid; "Know more" turns the board into a carousel of full project pages
+ * (arrows, keyboard or swipe), and the X goes back to the grid at the same project.
+ */
+function ProjectBoard({ projects }: { projects: Project[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [direction, setDirection] = useState(1);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  const count = projects.length;
+
+  const go = (step: number) => {
+    setDirection(step);
+    setOpen((current) => (current === null ? current : (current + step + count) % count));
+  };
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') go(1);
+      if (event.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // go only reads count and stable setters, so re-binding when the carousel opens is enough
+  }, [open === null, count]);
+
+  // back in the grid, bring the card you were reading into view
+  useEffect(() => {
+    if (open !== null || !returnTo) return;
+    document.querySelector(`[data-project="${CSS.escape(returnTo)}"]`)?.scrollIntoView({ block: 'center' });
+  }, [open, returnTo]);
+
+  const current = open === null ? null : projects[open];
+  if (current) {
+    return (
+      <section
+        aria-label="Project details"
+        aria-roledescription="carousel"
+        className="project-carousel"
+        ref={(node) => node?.closest('.overlay-panel')?.scrollTo({ top: 0 })}
+      >
+        <div className="project-carousel-bar">
+          <button aria-label="Previous project" className="carousel-arrow" onClick={() => go(-1)} type="button">
+            <ChevronLeft size={20} />
+          </button>
+          <span aria-live="polite" className="carousel-count">
+            {open! + 1} / {count}
+          </span>
+          <button aria-label="Next project" className="carousel-arrow" onClick={() => go(1)} type="button">
+            <ChevronRight size={20} />
+          </button>
+          <button
+            aria-label="Back to all projects"
+            className="carousel-close"
+            onClick={() => {
+              setReturnTo(current.slug);
+              setOpen(null);
+            }}
+            type="button"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <AnimatePresence custom={direction} initial={false} mode="wait">
+          <m.div
+            animate={{ opacity: 1, x: 0 }}
+            custom={direction}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.2}
+            exit={{ opacity: 0, x: -40 * direction }}
+            initial={{ opacity: 0, x: 40 * direction }}
+            key={current.slug}
+            onDragEnd={(_, info) => {
+              if (Math.abs(info.offset.x) > 80) go(info.offset.x < 0 ? 1 : -1);
+            }}
+            transition={{ duration: 0.22 }}
+          >
+            <ProjectBoardCard expanded project={current} />
+          </m.div>
+        </AnimatePresence>
+      </section>
+    );
+  }
+
+  return (
+    <div className="project-grid project-board-grid">
+      {projects.map((project, index) => (
+        <div data-project={project.slug} key={project.id}>
+          <ProjectBoardCard
+            onOpen={() => {
+              setDirection(1);
+              setOpen(index);
+            }}
+            project={project}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ProjectsOverlay(props: PortfolioOverlayProps) {
   return (
     <OverlayShell className="project-board-panel" title="Project Board" wide>
       <DataNotice {...props} />
-      <div className="project-grid project-board-grid">
-        {props.projects.map((project) => (
-          <ProjectBoardCard key={project.id} project={project} />
-        ))}
-      </div>
+      <ProjectBoard projects={props.projects} />
     </OverlayShell>
   );
 }
@@ -620,70 +701,52 @@ function projectsForTheme(projects: Project[], theme: RoomTheme) {
   return projects.filter((project) => projectThemes.get(project.slug)?.includes(theme));
 }
 
+/** 'Backend Software Engineer' -> 'Backend' for the door signs. */
+const doorName = (title: string) => title.replace(/\s+(Software Engineer|Engineer|Analyst)$/, '');
+
 function RoomsOverlay({ projects }: { projects: Project[] }) {
   const setRoom = usePortfolioStore((state) => state.setRoom);
   const currentRoomId = usePortfolioStore((state) => state.currentRoomId);
-  const destinations: { id: RoomId; kicker: string; title: string; body: string; meta: string; accent: string }[] = [
-    {
-      id: 'main',
-      kicker: 'Developer Room',
-      title: 'Back to my room',
-      body: 'Desk, resume, mailbox and the posters of my best work',
-      meta: 'Go back',
-      accent: '#FFB55E',
-    },
+  const doors: { id: RoomId; name: string; meta: string; accent: string }[] = [
+    { id: 'main', name: 'My room', meta: 'Resume · contact', accent: '#FFB55E' },
     ...portfolioThemes.map((theme) => ({
       id: theme.id,
-      kicker: theme.room,
-      title: theme.title,
-      body: theme.tagline,
+      name: doorName(theme.title),
       meta: `${projectsForTheme(projects, theme.id).length} projects`,
       accent: theme.accent,
     })),
-    {
-      id: 'archive',
-      kicker: 'Archive Room',
-      title: 'Goals, trophies and notes',
-      body: 'Vision board, trophy shelf, blog and the dev activity feed',
-      meta: 'Enter',
-      accent: '#B0FFFE',
-    },
+    { id: 'archive', name: 'Archive', meta: 'Trophies · goals', accent: '#B0FFFE' },
   ];
 
   return (
-    <OverlayShell className="rooms-panel" title="Hallway" wide>
-      <p className="rooms-intro">
-        Each room follows one version of my CV. Pick the one closest to the role you are hiring for.
-      </p>
-      <div className="rooms-grid">
-        {destinations.map((room) => {
-          const here = room.id === currentRoomId;
+    <OverlayShell className="hallway-panel" title="Hallway" wide>
+      <ol className="hallway">
+        {doors.map((door) => {
+          const here = door.id === currentRoomId;
           return (
-            <button
-              aria-current={here ? 'location' : undefined}
-              className={`room-card ${room.id === 'archive' ? 'room-card-archive' : ''} ${here ? 'is-here' : ''}`.trim()}
-              disabled={here}
-              key={room.id}
-              onClick={() => setRoom(room.id)}
-              style={{ '--room-accent': room.accent } as CSSProperties}
-              type="button"
-            >
-              <span className="room-card-kicker">{room.kicker}</span>
-              <strong>{room.title}</strong>
-              <span>{room.body}</span>
-              <span className="room-card-meta">
-                {here ? (
-                  'You are here'
-                ) : (
-                  <>
-                    {room.meta} <ArrowRight size={14} />
-                  </>
-                )}
-              </span>
-            </button>
+            <li key={door.id}>
+              <button
+                aria-current={here ? 'location' : undefined}
+                aria-label={here ? `${door.name}, you are here` : `${door.name}, ${door.meta}`}
+                className={`hall-door ${here ? 'is-here' : ''}`.trim()}
+                disabled={here}
+                onClick={() => setRoom(door.id)}
+                style={{ '--room-accent': door.accent } as CSSProperties}
+                type="button"
+              >
+                <span className="hall-door-sign">{door.name}</span>
+                <span aria-hidden="true" className="hall-door-frame">
+                  <span className="hall-door-light" />
+                  <span className="hall-door-leaf">
+                    <span className="hall-door-knob" />
+                  </span>
+                </span>
+                <span className="hall-door-meta">{here ? 'You are here' : door.meta}</span>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </OverlayShell>
   );
 }
@@ -695,10 +758,8 @@ function ThemeOverlay(props: PortfolioOverlayProps) {
   const projects = projectsForTheme(props.projects, theme.id);
 
   return (
-    <OverlayShell className="project-board-panel theme-panel" title={theme.room} wide>
+    <OverlayShell className="project-board-panel theme-panel" title={theme.title} wide>
       <header className="theme-panel-head" style={{ '--room-accent': theme.accent } as CSSProperties}>
-        <p className="card-kicker">{theme.title}</p>
-        <p>{theme.tagline}</p>
         <details className="theme-skills-toggle" open={typeof window === 'undefined' || window.matchMedia('(min-width: 761px)').matches}>
           <summary>Skills from this CV</summary>
           <dl className="theme-skills">
@@ -714,11 +775,7 @@ function ThemeOverlay(props: PortfolioOverlayProps) {
         </details>
       </header>
       <DataNotice {...props} />
-      <div className="project-grid project-board-grid">
-        {projects.map((project) => (
-          <ProjectBoardCard key={project.id} project={project} />
-        ))}
-      </div>
+      <ProjectBoard projects={projects} />
     </OverlayShell>
   );
 }
@@ -831,89 +888,61 @@ function CloseUpBar({ title, hint, children, beside = false }: { title: string; 
   );
 }
 
-function BookshelfCloseUp() {
+/** The open book's pages as HTML, laid exactly over the 3D book once it has opened. */
+function OpenBookPages({ book }: { book: SkillBook }) {
+  return (
+    <div
+      aria-label={book.title}
+      className="book-pages"
+      key={book.id}
+      role="region"
+      style={{ '--book-color': book.color, '--book-aspect': READING_FIT.aspect, '--book-h': READING_FIT.height, '--book-w': READING_FIT.width } as CSSProperties}
+    >
+      <div className="book-page book-page-left">
+        <h3>{book.title}</h3>
+        <span aria-label={`${book.level} out of 5`} className="book-level">
+          {Array.from({ length: 5 }, (_, i) => (
+            <i className={i < book.level ? 'is-on' : ''} key={i} />
+          ))}
+        </span>
+        <p>{book.reasoning}</p>
+      </div>
+      <ul className={`book-page book-page-right ${book.techs.length > 9 ? 'is-two-columns' : ''}`.trim()}>
+        {book.techs.map((tech) => (
+          <li key={tech}>
+            {getTechIcon(tech) ? <TechIcon name={tech} size={18} /> : <span aria-hidden="true" className="book-bullet" />}
+            {tech}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function BookshelfOverlay() {
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
   const open = skillBooks.find((book) => book.id === focusedItem);
 
   return (
-    <CloseUpBar hint="Rest the cursor on a book to open it. Click outside to close it." title="Bookshelf">
-      <div className="closeup-chips" role="group" aria-label="Skill books">
-        {skillBooks.map((book) => (
-          <button
-            aria-pressed={book.id === focusedItem}
-            key={book.id}
-            onClick={() => setFocusedItem(book.id === focusedItem ? null : book.id)}
-            style={{ '--chip-color': book.color } as CSSProperties}
-            type="button"
-          >
-            {book.title}
-          </button>
-        ))}
-      </div>
-      {/* the pages are painted in 3D; screen readers get the same content here */}
-      <div aria-live="polite" className="sr-only">
-        {open ? `${open.title}: ${open.reasoning} Technologies: ${open.techs.join(', ')}.` : ''}
-      </div>
-    </CloseUpBar>
-  );
-}
-
-function BookshelfOverlay({ skills }: { skills: Skill[] }) {
-  const closeUp = useContext(CloseUpContext);
-  const [selected, setSelected] = useState<string | null>(null);
-  if (closeUp) return <BookshelfCloseUp />;
-  const selectedProjects = selected ? projectsUsing(selected) : [];
-
-  return (
-    <OverlayShell className="bookshelf-panel" title="Bookshelf">
-      {selected ? (
-        <section className="shelf-selected" aria-live="polite">
-          <TechIcon name={selected} size={28} />
-          <div>
-            <h3>{selected}</h3>
-            <p>
-              {selectedProjects.length > 0
-                ? `Used in ${selectedProjects.join(', ')}.`
-                : 'Part of my toolkit; no public project lists it in its stack yet.'}
-            </p>
-          </div>
-        </section>
-      ) : null}
-      <div className="shelf-groups">
-        {skills.map((skill) => (
-          <section className="shelf-group" key={skill.id}>
-            <header>
-              <h3>{skill.name}</h3>
-              <span aria-label={`${skill.level} out of 5`} className="shelf-level">
-                {'●'.repeat(skill.level)}
-                <span>{'●'.repeat(5 - skill.level)}</span>
-              </span>
-            </header>
-            <p>{skill.reasoning}</p>
-            <ul className="shelf-techs">
-              {skill.appliedIn.map((tech) => (
-                <li key={tech}>
-                  <button aria-pressed={selected === tech} onClick={() => setSelected(selected === tech ? null : tech)} type="button">
-                    {getTechIcon(tech) ? <TechIcon name={tech} size={14} /> : null}
-                    {tech}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <details className="shelf-notes">
-        <summary>Notes from the margins</summary>
-        {knowledgeNotes.map((note) => (
-          <article key={note.title}>
-            <h4>{note.title}</h4>
-            <p>{note.body}</p>
-          </article>
-        ))}
-      </details>
-    </OverlayShell>
+    <>
+      <CloseUpBar hint="Rest the cursor on a book to open it." title="Bookshelf">
+        <div className="closeup-chips" role="group" aria-label="Skill books">
+          {skillBooks.map((book) => (
+            <button
+              aria-pressed={book.id === focusedItem}
+              key={book.id}
+              onClick={() => setFocusedItem(book.id === focusedItem ? null : book.id)}
+              style={{ '--chip-color': book.color } as CSSProperties}
+              type="button"
+            >
+              {book.title}
+            </button>
+          ))}
+        </div>
+      </CloseUpBar>
+      {open ? <OpenBookPages book={open} /> : null}
+    </>
   );
 }
 
@@ -1126,7 +1155,7 @@ function TrophyStory({ trophy }: { trophy: TrophyItem }) {
   );
 }
 
-function TrophiesCloseUp() {
+function TrophiesOverlay() {
   const { trophies } = useGoalsAndTrophies();
   const focusedItem = usePortfolioStore((state) => state.focusedItem);
   const setFocusedItem = usePortfolioStore((state) => state.setFocusedItem);
@@ -1148,43 +1177,6 @@ function TrophiesCloseUp() {
       </CloseUpBar>
       <AnimatePresence mode="wait">{picked ? <TrophyStory trophy={picked} /> : null}</AnimatePresence>
     </>
-  );
-}
-
-function TrophiesOverlay() {
-  const closeUp = useContext(CloseUpContext);
-  const { trophies, loading, error, usingFallback } = useGoalsAndTrophies();
-  const [picked, setPicked] = useState<string | null>(null);
-  if (closeUp) return <TrophiesCloseUp />;
-
-  return (
-    <OverlayShell className="trophies-panel" title="Trophy Shelf">
-      <DataNotice error={error} loading={loading} usingFallback={usingFallback} />
-      <ol className="trophy-list">
-        {trophies.map((trophy) => {
-          const style = trophyStyle(trophy.category);
-          return (
-            <li className={trophy.id === picked ? 'is-focused' : ''} key={trophy.id} style={{ '--trophy-color': style.deep } as CSSProperties}>
-              <button className="trophy-row" onClick={() => setPicked(trophy.id === picked ? null : trophy.id)} type="button">
-                <TrophyBadge category={trophy.category} size={52} />
-                <span className="trophy-row-text">
-                  <span className="trophy-row-meta">
-                    {style.label} · {formatTimelineDate(trophy.dateEarned)}
-                  </span>
-                  <strong>{trophy.title}</strong>
-                  <span>{trophy.description}</span>
-                </span>
-              </button>
-              {trophy.proofUrl ? (
-                <a aria-label={`Proof for ${trophy.title}`} className="trophy-proof" href={trophy.proofUrl} rel="noreferrer" target="_blank">
-                  Proof <ExternalLink size={13} />
-                </a>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-    </OverlayShell>
   );
 }
 
@@ -1247,7 +1239,7 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
     projects: <ProjectsOverlay {...props} />,
     mailbox: <MailboxOverlay />,
     about: <AboutOverlay />,
-    bookshelf: <BookshelfOverlay skills={props.skills} />,
+    bookshelf: <BookshelfOverlay />,
     posters: <PostersOverlay projects={props.projects} />,
     future: <FutureOverlay />,
     settings: <SettingsOverlay />,
@@ -1270,10 +1262,9 @@ export function PortfolioOverlay(props: PortfolioOverlayProps) {
   return (
     <AnimatePresence>
       {activeOverlay ? (
-        // the provider lives inside the animated child: a panel that is leaving keeps the mode it
-        // opened in, instead of re-rendering as the other layout and never finishing its exit
+        // keyed per panel, so a panel that is leaving finishes its own exit animation
         <div className={`overlay-backdrop ${closeUp ? 'is-closeup' : ''}`.trim()} key={activeOverlay}>
-          <CloseUpContext.Provider value={closeUp}>{overlayMap[activeOverlay]}</CloseUpContext.Provider>
+          {overlayMap[activeOverlay]}
         </div>
       ) : null}
     </AnimatePresence>

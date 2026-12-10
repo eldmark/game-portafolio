@@ -120,22 +120,6 @@
   border-bottom: 1px solid var(--rp-rule);
 }
 
-.rp-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--color-sage-ink);
-  margin: 0 0 1.4rem;
-}
-
-.rp-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--color-sage);
-  box-shadow: 0 0 0 4px rgba(120, 170, 169, 0.25);
-}
-
 .rp-hero h1 {
   font-family: var(--font-display);
   font-weight: 600;

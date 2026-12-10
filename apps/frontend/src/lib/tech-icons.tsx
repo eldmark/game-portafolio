@@ -152,11 +152,6 @@ export function getTechIcon(name: string): SimpleIcon | null {
 }
 
 /** Brand color, or a warm neutral for concepts (BM25, REST APIs…) that have no mark. */
-export function getTechColor(name: string) {
-  const icon = getTechIcon(name);
-  return icon ? `#${icon.hex}` : '#8A7A66';
-}
-
 function monogram(name: string) {
   const words = name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
   if (words.length > 1) return (words[0]![0]! + words[1]![0]!).toUpperCase();

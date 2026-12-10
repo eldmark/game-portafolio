@@ -1,22 +1,13 @@
-import { portfolioProjects, portfolioSkills } from '@portfolio/shared';
+import { portfolioSkills } from '@portfolio/shared';
 
-/** 'C++17' and 'C++', 'Vue 3' and 'Vue', 'Prisma ORM' and 'Prisma' are the same thing here. */
-function normalize(tech: string) {
-  return tech
-    .toLowerCase()
-    .replace(/\s*\(.*\)$/, '')
-    .replace(/\s+orm$/, '')
-    .replace(/\s*\d+$/, '')
-    .trim();
-}
+/** Skill book size in metres: W cover width, H height, T thickness, C board thickness. */
+export const BOOK = { W: 0.3, H: 0.37, T: 0.13, C: 0.012 };
 
-/** Projects whose stack lists this technology, by title before the em dash. */
-export function projectsUsing(tech: string) {
-  const key = normalize(tech);
-  return portfolioProjects
-    .filter((project) => project.stack.some((item) => normalize(item) === key))
-    .map((project) => project.title.split(' — ')[0]!);
-}
+/**
+ * How large an open book is held in front of the camera, as a share of the screen. The 3D book
+ * and the HTML pages laid over it both use this, so the pages land exactly on the book.
+ */
+export const READING_FIT = { height: 0.62, width: 0.88, aspect: (2 * BOOK.W) / BOOK.H };
 
 /** Cloth colors for the skill books, in shelf order. */
 const bindings = ['#B8652E', '#33589A', '#3F6E6D', '#9A4F68', '#4E5E82', '#6A4E8C', '#7A5A3A', '#2F5E5A'];
@@ -28,8 +19,6 @@ export type SkillBook = {
   level: number;
   techs: string[];
   color: string;
-  /** distinct projects that use any technology in this book */
-  projectCount: number;
 };
 
 /** One book per CV skill line; opening it shows that line's technologies. */
@@ -40,5 +29,4 @@ export const skillBooks: SkillBook[] = portfolioSkills.map((skill, index) => ({
   level: skill.level,
   techs: skill.appliedIn,
   color: bindings[index % bindings.length]!,
-  projectCount: new Set(skill.appliedIn.flatMap((tech) => projectsUsing(tech))).size,
 }));

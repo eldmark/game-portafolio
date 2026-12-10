@@ -1,39 +1,29 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { skillBooks, type SkillBook } from '@/lib/bookshelf';
+import { BOOK, READING_FIT, skillBooks, type SkillBook } from '@/lib/bookshelf';
 import { usePortfolioStore } from '@/lib/store';
-import { getTechIcon } from '@/lib/tech-icons';
 import { room } from './palette';
 import { Block, seeded } from './shared';
 
-// Book size: W cover width (into the shelf), H height, T thickness, C board thickness.
-const W = 0.3;
-const H = 0.37;
-const T = 0.13;
-const C = 0.012;
+const { W, H, T, C } = BOOK;
 const SPINE_X = -0.24; // shelf front, in the bookshelf group's space
 const ROW_Y = 0.74;
 const PAPER = '#FBF6EC';
-const INK = '#2A2520';
 
 const display = '"Fraunces Variable", Georgia, serif';
-const body = '"Instrument Sans Variable", system-ui, sans-serif';
 const mono = '"JetBrains Mono Variable", ui-monospace, monospace';
 
-function canvasTexture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void, scale = 1) {
+function canvasTexture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  canvas.width = width;
+  canvas.height = height;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
-  texture.generateMipmaps = scale === 1;
-  if (scale > 1) texture.minFilter = THREE.LinearFilter;
   const draw = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, width, height);
     paint(ctx);
     texture.needsUpdate = true;
@@ -113,89 +103,9 @@ function paintCover(book: SkillBook) {
   });
 }
 
-// pages fill most of the screen when read, so they are painted far denser than spines
-const pageScale = () => Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1) + 1));
-
-function paintLeftPage(book: SkillBook, index: number) {
-  return canvasTexture(600, 740, (ctx) => {
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(0, 0, 600, 740);
-    // gutter shadow on the spine side (right edge of the left page)
-    const gutter = ctx.createLinearGradient(560, 0, 600, 0);
-    gutter.addColorStop(0, 'rgba(0,0,0,0)');
-    gutter.addColorStop(1, 'rgba(0,0,0,0.16)');
-    ctx.fillStyle = gutter;
-    ctx.fillRect(560, 0, 40, 740);
-    ctx.fillStyle = book.color;
-    ctx.font = `500 20px ${mono}`;
-    ctx.fillText(`SKILL SHELF · ${index + 1} / ${skillBooks.length}`, 56, 92);
-    ctx.fillStyle = INK;
-    ctx.font = `600 54px ${display}`;
-    let y = 170;
-    for (const line of wrap(ctx, book.title, 480)) {
-      ctx.fillText(line, 56, y);
-      y += 62;
-    }
-    dots(ctx, 66, y, book.level, book.color, 9);
-    y += 70;
-    ctx.fillStyle = '#554C41';
-    ctx.font = `400 30px ${body}`;
-    for (const line of wrap(ctx, book.reasoning, 480)) {
-      ctx.fillText(line, 56, y);
-      y += 42;
-    }
-    ctx.fillStyle = book.color;
-    ctx.font = `500 22px ${mono}`;
-    ctx.fillText(`${book.techs.length} TECHNOLOGIES · ${book.projectCount} PROJECTS`, 56, 680);
-  }, pageScale());
-}
-
-function paintRightPage(book: SkillBook) {
-  return canvasTexture(600, 740, (ctx) => {
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(0, 0, 600, 740);
-    const gutter = ctx.createLinearGradient(0, 0, 40, 0);
-    gutter.addColorStop(0, 'rgba(0,0,0,0.16)');
-    gutter.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gutter;
-    ctx.fillRect(0, 0, 40, 740);
-    const columns = book.techs.length > 9 ? 2 : 1;
-    const rows = Math.ceil(book.techs.length / columns);
-    const rowHeight = Math.min(66, 600 / rows);
-    const size = Math.min(34, rowHeight * 0.55);
-    book.techs.forEach((tech, index) => {
-      const column = Math.floor(index / rows);
-      const x = 60 + column * 260;
-      const y = 92 + (index % rows) * rowHeight;
-      const icon = getTechIcon(tech);
-      if (icon) {
-        const dark = parseInt(icon.hex.slice(0, 2), 16) + parseInt(icon.hex.slice(2, 4), 16) + parseInt(icon.hex.slice(4, 6), 16) < 150;
-        ctx.save();
-        ctx.translate(x, y - size * 0.8);
-        ctx.scale(size / 24, size / 24);
-        ctx.fillStyle = dark ? INK : `#${icon.hex}`;
-        ctx.fill(new Path2D(icon.path));
-        ctx.restore();
-      } else {
-        ctx.fillStyle = book.color;
-        ctx.beginPath();
-        ctx.arc(x + size / 2, y - size * 0.3, size * 0.18, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = INK;
-      let font = columns === 2 ? 26 : 32;
-      do {
-        ctx.font = `500 ${font}px ${body}`;
-        font -= 1;
-      } while (ctx.measureText(tech).width > (columns === 2 ? 190 : 420) && font > 16);
-      ctx.fillText(tech, x + size + 14, y);
-    });
-  }, pageScale());
-}
-
 const smooth = (edge0: number, edge1: number, value: number) => THREE.MathUtils.smoothstep(value, edge0, edge1);
 
-function Book({ book, index, z }: { book: SkillBook; index: number; z: number }) {
+function Book({ book, z }: { book: SkillBook; z: number }) {
   const root = useRef<THREE.Group>(null);
   const cover = useRef<THREE.Group>(null);
   const progress = useRef(0);
@@ -205,21 +115,15 @@ function Book({ book, index, z }: { book: SkillBook; index: number; z: number })
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const isOpen = usePortfolioStore((state) => state.focusedItem === book.id);
-  const [pagesWanted, setPagesWanted] = useState(false);
 
   const spine = useMemo(() => paintSpine(book), [book]);
   const coverTexture = useMemo(() => paintCover(book), [book]);
-  // pages are painted the first time the book opens, so closed books cost little memory
-  const pages = useMemo(() => (pagesWanted ? { left: paintLeftPage(book, index), right: paintRightPage(book) } : null), [book, index, pagesWanted]);
-  useEffect(() => {
-    if (isOpen) setPagesWanted(true);
-  }, [isOpen]);
   useEffect(() => () => window.clearTimeout(openTimer.current), []);
 
   const cloth = useMemo(() => new THREE.MeshStandardMaterial({ color: book.color, roughness: 0.85 }), [book.color]);
   const shelfPosition = useMemo(() => new THREE.Vector3(SPINE_X, ROW_Y + H / 2 + 0.002, z), [z]);
   const scratch = useMemo(
-    () => ({ out: new THREE.Vector3(), read: new THREE.Vector3(), forward: new THREE.Vector3(), up: new THREE.Vector3(), dummy: new THREE.Object3D(), still: new THREE.Quaternion(), parent: new THREE.Quaternion() }),
+    () => ({ out: new THREE.Vector3(), read: new THREE.Vector3(), forward: new THREE.Vector3(), dummy: new THREE.Object3D(), still: new THREE.Quaternion(), parent: new THREE.Quaternion() }),
     [],
   );
 
@@ -233,7 +137,7 @@ function Book({ book, index, z }: { book: SkillBook; index: number; z: number })
     const fly = smooth(0.22, 0.72, p);
     const open = smooth(0.68, 1, p);
 
-    const { out, read, forward, up, dummy, still, parent } = scratch;
+    const { out, read, forward, dummy, still, parent } = scratch;
     out.copy(shelfPosition);
     out.x -= 0.34 * slide + 0.05 * hover.current;
 
@@ -242,10 +146,10 @@ function Book({ book, index, z }: { book: SkillBook; index: number; z: number })
       const perspective = camera as THREE.PerspectiveCamera;
       const tanV = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
       const tanH = tanV * (size.width / size.height);
-      const distance = Math.max(H / (2 * tanV * 0.62), (2 * W) / (2 * tanH * 0.88));
+      const distance = Math.max(H / (2 * tanV * READING_FIT.height), (2 * W) / (2 * tanH * READING_FIT.width));
       camera.getWorldDirection(forward);
-      up.set(0, 1, 0).applyQuaternion(camera.quaternion);
-      read.copy(camera.position).addScaledVector(forward, distance).addScaledVector(up, H * 0.06);
+      // the pages (not the spine) sit at the fitted distance, so the HTML pages land on them
+      read.copy(camera.position).addScaledVector(forward, distance + T / 2 - C);
       dummy.position.copy(read);
       dummy.lookAt(camera.position);
       group.parent.worldToLocal(read);
@@ -307,14 +211,8 @@ function Book({ book, index, z }: { book: SkillBook; index: number; z: number })
       </mesh>
       <mesh position={[(W - 0.01) / 2 + 0.004, 0, 0]}>
         <boxGeometry args={[W - 0.012, H - 0.018, T - 2 * C]} />
-        <meshStandardMaterial color={PAPER} roughness={0.95} />
+        <meshBasicMaterial color={PAPER} />
       </mesh>
-      {pages ? (
-        <mesh position={[W / 2 + 0.002, 0, T / 2 - C + 0.0012]}>
-          <planeGeometry args={[W - 0.02, H - 0.03]} />
-          <meshBasicMaterial map={pages.right} toneMapped={false} />
-        </mesh>
-      ) : null}
       {/* front cover on its hinge at the spine */}
       <group position={[0, 0, T / 2 - C / 2]} ref={cover}>
         <mesh castShadow material={cloth} position={[W / 2, 0, 0]}>
@@ -324,12 +222,11 @@ function Book({ book, index, z }: { book: SkillBook; index: number; z: number })
           <planeGeometry args={[W, H]} />
           <meshStandardMaterial map={coverTexture} roughness={0.8} />
         </mesh>
-        {pages ? (
-          <mesh position={[W / 2, 0, -C / 2 - 0.0012]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[W - 0.02, H - 0.03]} />
-            <meshBasicMaterial map={pages.left} toneMapped={false} />
-          </mesh>
-        ) : null}
+        {/* inside of the cover; the text on both pages is HTML laid over the open book */}
+        <mesh position={[W / 2, 0, -C / 2 - 0.0012]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[W - 0.02, H - 0.03]} />
+          <meshStandardMaterial color={PAPER} roughness={0.95} />
+        </mesh>
       </group>
     </group>
   );
@@ -370,7 +267,7 @@ export function SkillBooks() {
   return (
     <>
       {skillBooks.map((book, index) => (
-        <Book book={book} index={index} key={book.id} z={start + index * (T + gap)} />
+        <Book book={book} key={book.id} z={start + index * (T + gap)} />
       ))}
       <FillerBooks />
     </>

@@ -177,6 +177,8 @@ export function Player() {
 
   const spriteSheet = useTexture(SPRITE_SHEET_URL);
   const name = useCharacterStore((state) => state.name);
+  // the name tag is HTML, so hiding the group does not hide it during a furniture close-up
+  const closeUp = usePortfolioStore((state) => Boolean(getFocusView(state.activeOverlay, state.currentRoomId)));
 
   /* ------------------------------------------------------------------------ */
   /*                              ROOM TRANSITION                             */
@@ -382,7 +384,7 @@ export function Player() {
         <spriteMaterial map={spriteSheet} transparent alphaTest={0.1} />
       </sprite>
 
-      {name ? (
+      {name && !closeUp ? (
         <Html center distanceFactor={6} position={[0, 1.32, 0]}>
           <div className="player-name-tag">{name}</div>
         </Html>

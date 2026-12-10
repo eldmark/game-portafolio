@@ -262,9 +262,6 @@ export default function RecruiterPage() {
 
       <main className="rp-main">
         <section className="rp-hero" aria-labelledby="rp-name">
-          <p className="rp-mono rp-eyebrow">
-            <span className="rp-dot" aria-hidden="true" /> {aboutProfile.availability}
-          </p>
           <h1 id="rp-name">{aboutProfile.name}</h1>
           <p className="rp-lede">{aboutProfile.summary}</p>
           <dl className="rp-facts">

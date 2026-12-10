@@ -14,7 +14,6 @@ export const aboutProfile = {
   email: 'marcoalejandro.diazcastaneda@gmail.com',
   role: 'Full Stack Software Engineer at Softlogic',
   location: 'Guatemala · remote-friendly',
-  availability: 'Open to remote roles',
   summary:
     'I build production web systems and AI services, and I like going down to the metal: a software renderer in Rust, a raycaster for the Game Boy Advance, the machine learning behind a NASA Space Apps project.',
   direction:
@@ -24,21 +23,6 @@ export const aboutProfile = {
   github: 'https://github.com/eldmark',
   linkedin: 'https://www.linkedin.com/in/marco-diaz21/',
 };
-
-export const knowledgeNotes = [
-  {
-    title: 'Full-Stack Development',
-    body: 'I enjoy building end-to-end applications, from designing relational schemas and REST APIs to creating responsive and interactive user interfaces.',
-  },
-  {
-    title: 'Clean Code & Architecture',
-    body: 'I prioritize maintainability and scalability by following SOLID principles, using typed contracts, and implementing modular software designs.',
-  },
-  {
-    title: 'Continuous Learning',
-    body: 'I am always exploring new technologies and methodologies to stay current with industry trends and improve my software engineering skills.',
-  },
-];
 
 export const futureIdeas = [
   'Exploring Microservices with Go and Kubernetes.',

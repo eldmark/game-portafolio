@@ -4,8 +4,7 @@ type Vec3 = [number, number, number];
 
 /**
  * Panels that are a close look at a piece of furniture: instead of a modal over the room, the
- * camera walks up to the furniture and the panel docks beside it. `side` shifts the view so
- * the furniture is not hidden under the docked panel (desktop: panel on the right).
+ * camera walks up to the furniture and a light HUD sits over the scene.
  */
 export type FocusView = {
   room: RoomId;
@@ -13,7 +12,7 @@ export type FocusView = {
   target: Vec3;
   /** unit vector from the furniture towards the camera */
   normal: Vec3;
-  /** screen-right in world space, to slide the furniture left of the docked panel */
+  /** screen-right in world space, to slide the furniture away from a side card */
   right: Vec3;
   /** furniture size to fit: [width, height] */
   fit: [number, number];

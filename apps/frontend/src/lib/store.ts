@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { RoomTheme } from '@portfolio/shared';
+import { focusViews } from '@/features/room/focus';
 import { getRoomSpawnPoint } from '@/features/room/rooms';
 
 export type RoomId = 'main' | 'archive' | RoomTheme;
@@ -60,7 +61,15 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   currentTrackIndex: 0,
   tutorialSeen: false,
   focusedItem: null,
-  setOverlay: (overlay) => set({ activeOverlay: overlay, focusedItem: null }),
+  setOverlay: (overlay) =>
+    set((state) => {
+      // furniture close-ups only exist in their own room: opening one elsewhere walks you there
+      const home = overlay ? focusViews[overlay]?.room : undefined;
+      if (home && home !== state.currentRoomId) {
+        return { activeOverlay: overlay, focusedItem: null, currentRoomId: home, playerPosition: getRoomSpawnPoint(home) };
+      }
+      return { activeOverlay: overlay, focusedItem: null };
+    }),
   setRoom: (roomId) =>
     set({
       activeOverlay: null,
