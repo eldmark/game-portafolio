@@ -3,11 +3,16 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [main]
+    paths-ignore: ['.github/workflows/deploy.yml']
   pull_request:
   workflow_dispatch:
     inputs:
       import_portfolio:
         description: Import the projects and trophies packaged in the running production image
+        type: boolean
+        default: false
+      recover_services:
+        description: Restore the production containers from their local images before importing
         type: boolean
         default: false
 
@@ -129,6 +134,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            set -eu
             cd ~/srv/portfolio/game-portafolio
             echo "GITHUB_REPOSITORY_OWNER=${{ github.repository_owner }}" > .env
             echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}" >> .env
@@ -144,9 +150,12 @@ jobs:
             chmod 600 .env
 
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
             docker image prune -f
+            docker compose -f docker-compose.prod.yml pull backend frontend
+            docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 90 --no-recreate --pull never postgres
+            docker compose -f docker-compose.prod.yml up -d --no-deps --pull never backend frontend
+            curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors http://127.0.0.1:4000/health > /dev/null
+            curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors http://127.0.0.1:8082/ > /dev/null
 
   import-content:
     name: Import bundled projects and trophies
@@ -159,9 +168,23 @@ jobs:
     steps:
       - name: Import JSON on the production server
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        env:
+          RECOVER_SERVICES: ${{ inputs.recover_services }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: RECOVER_SERVICES
           script: |
+            set -eu
+            if [ "$RECOVER_SERVICES" = "true" ]; then
+              cd ~/srv/portfolio/game-portafolio
+              df -h /
+              if [ "$(docker inspect --format '{{.State.Health.Status}}' portfolio-postgres)" = "unhealthy" ]; then
+                docker restart portfolio-postgres
+              fi
+              docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 90 --no-recreate --pull never postgres
+              docker compose -f docker-compose.prod.yml up -d --no-deps --pull never backend frontend
+              curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors http://127.0.0.1:4000/health > /dev/null
+            fi
             docker exec portfolio-backend node /app/apps/backend/dist/scripts/import-portfolio.js /app/portfolio-import.json
