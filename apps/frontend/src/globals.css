@@ -3851,3 +3851,35 @@ code {
 .trophy-story .project-row {
   padding: 12px 4px;
 }
+
+/* landing on phones: nothing may push the column wider than the screen */
+.entry-screen {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.entry-copy {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  .entry-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .entry-copy h1 {
+    font-size: clamp(34px, 10vw, 44px);
+    overflow-wrap: break-word;
+  }
+
+  .vinyl-player-entry .vinyl-record {
+    display: grid;
+    width: 44px;
+  }
+}
+
+.vinyl-player-entry {
+  width: min(560px, 100%);
+}
