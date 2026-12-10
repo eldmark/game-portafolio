@@ -3882,3 +3882,37 @@ code {
     gap: 4px;
   }
 }
+
+/* phones: the landing player is one row (record · song · controls) and the portrait stays small */
+@media (max-width: 760px) {
+  .vinyl-player-entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .vinyl-player-entry .vinyl-record {
+    width: 40px;
+  }
+
+  .vinyl-player-entry .vinyl-track {
+    text-align: left;
+  }
+
+  .vinyl-player-entry .vinyl-track h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .entry-portrait {
+    width: min(190px, 52vw);
+  }
+
+  .entry-portrait::before {
+    inset: 10px -10px -10px 10px;
+  }
+
+  .entry-portrait img {
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
+  }
+}
